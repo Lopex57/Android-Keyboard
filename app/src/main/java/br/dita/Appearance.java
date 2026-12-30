@@ -16,6 +16,14 @@ final class Appearance {
   activePressed=light?0xff45454a:0xffbdbdbd;
   outline=light?0xff424249:0xffbbbbbb;
  }
+ static final float EDGE=1.65f, SPACE=4.7f;
+ static int bottomPadding(int gap,int inset){
+  return gap+Math.max(0,inset);
+ }
+ static int cursorSteps(float dx,float dy,int step,int slop,boolean sliding){
+  if(!sliding&&(Math.abs(dx)<slop||Math.abs(dx)<=Math.abs(dy)))return 0;
+  return (int)(dx/step);
+ }
  static int row(int height,boolean landscape){
   int h=Math.max(40,Math.min(72,height));
   return landscape?Math.round(32+(h-40)*0.5f):h;

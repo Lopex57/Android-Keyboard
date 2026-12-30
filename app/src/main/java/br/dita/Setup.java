@@ -214,7 +214,7 @@ public class Setup extends Activity {
   label("Português do Brasil",16,colors.muted).setPadding(0,dp(6),0,dp(20));
   mic=button("Permitir microfone",false,()->requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},1));
   button("Ativar Dita nas configurações",false,()->startActivity(new Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS)));
-  button("Escolher teclado",true,()->getSystemService(InputMethodManager.class).showInputMethodPicker());
+  button("Trocar teclado",true,()->getSystemService(InputMethodManager.class).showInputMethodPicker());
   settings();
   button("Minhas figurinhas",false,()->startActivity(new Intent(this,StickerActivity.class)));
   toggle("continuous","Ditado contínuo");
