@@ -634,7 +634,7 @@ public class Keyboard extends InputMethodService {
   if(secret||voice!=null)return;
   if(checkSelfPermission("android.permission.RECORD_AUDIO")!=0){
    cancel();message("Autorize o microfone no app Dita.");
-   startActivity(new Intent(this,Setup.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));return;
+   startActivity(new Intent(this,Setup.class).putExtra("screen","voice").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));return;
   }
   if(!SpeechRecognizer.isRecognitionAvailable(this)){cancel();message("Ative um serviço de voz no Android.");return;}
   try{

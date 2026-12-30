@@ -1,68 +1,267 @@
 package br.dita;
+
 import android.app.Activity;
+import android.content.*;
+import android.content.res.ColorStateList;
+import android.graphics.Typeface;
+import android.graphics.drawable.*;
 import android.os.Bundle;
-import android.content.Intent;
+import android.provider.Settings;
+import android.view.*;
+import android.view.inputmethod.*;
 import android.widget.*;
-import android.view.inputmethod.InputMethodManager;
-import android.graphics.drawable.GradientDrawable;
+
 public class Setup extends Activity {
- TextView mic;
- LinearLayout box;
+ Appearance colors;
+ LinearLayout root,box;
+ KeyPreview sample;
+ String screen,theme;
+ TextView mic,status,lookSummary,buzzSummary,voiceSummary;
+ View activation;
+ int muted,canvas;
  int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
- TextView label(String s,int size,int color){
-  TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);
-  box.addView(t);return t;
+ SharedPreferences prefs(){return getSharedPreferences("dita",MODE_PRIVATE);}
+ GradientDrawable shape(int fill,int radius){
+  GradientDrawable d=new GradientDrawable();d.setColor(fill);d.setCornerRadius(dp(radius));return d;
+ }
+ Drawable ripple(int fill,int radius){
+  return new RippleDrawable(ColorStateList.valueOf(0x25888888),shape(fill,radius),shape(0xffffffff,radius));
+ }
+ LinearLayout column(){
+  LinearLayout layout=new LinearLayout(this);layout.setOrientation(LinearLayout.VERTICAL);return layout;
+ }
+ TextView text(String value,int size,int ink){
+  TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(ink);
+  t.setIncludeFontPadding(false);return t;
+ }
+ TextView label(String value,int size,int ink){
+  TextView t=text(value,size,ink);box.addView(t);return t;
+ }
+ void sectionTitle(String name){
+  box=root;
+  TextView heading=label(name,14,muted);
+  heading.setPadding(dp(10),dp(22),0,dp(8));
+  if(android.os.Build.VERSION.SDK_INT>=28)heading.setAccessibilityHeading(true);
+ }
+ void section(String name){
+  sectionTitle(name);
+  box=column();box.setBackground(shape(colors.normal,20));
+  box.setPadding(dp(16),dp(3),dp(16),dp(3));root.addView(box,-1,-2);
+ }
+ void note(String s){
+  TextView t=text(s,13,muted);t.setLineSpacing(dp(2),1);
+  t.setPadding(dp(10),dp(9),dp(10),dp(4));root.addView(t);
+ }
+ ImageView icon(int id,int color){
+  ImageView v=new ImageView(this);v.setImageResource(id);v.setColorFilter(color);return v;
+ }
+ TextView entry(int id,String title,String summary,Runnable action){
+  if(box.getChildCount()>0){
+   View rule=new View(this);rule.setBackgroundColor(colors.light?0xffe7e7ea:0xff323235);
+   LinearLayout.LayoutParams margins=new LinearLayout.LayoutParams(-1,Math.max(1,dp(1)/2));
+   margins.leftMargin=dp(36);box.addView(rule,margins);
+  }
+  LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setMinimumHeight(dp(56));
+  row.setPadding(0,dp(10),0,dp(10));row.setBackground(ripple(0,12));
+  row.addView(icon(id,colors.text),dp(23),dp(23));
+  TextView titleView=text(title,16,colors.text);titleView.setPadding(dp(13),0,dp(4),0);
+  row.addView(titleView,new LinearLayout.LayoutParams(0,-2,1));
+  TextView detail=text(summary,14,muted);detail.setMaxWidth(dp(92));detail.setMaxLines(2);
+  detail.setGravity(Gravity.END);row.addView(detail);
+  row.addView(icon(R.drawable.next,muted),dp(18),dp(17));
+  row.setOnClickListener(v->action.run());box.addView(row,-1,-2);return detail;
  }
  TextView button(String s,boolean main,Runnable action){
-  TextView t=label(s,16,main?colors.onAccent:colors.text);
-  GradientDrawable bg=new GradientDrawable();bg.setCornerRadius(dp(28));bg.setColor(main?colors.accent:colors.normal);
-  t.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x44888888),bg,null));
-  t.setGravity(17);t.setMinHeight(dp(52));t.setPadding(dp(10),dp(8),dp(10),dp(8));
-  ((LinearLayout.LayoutParams)t.getLayoutParams()).topMargin=dp(12);
-  t.setOnClickListener(v->action.run());return t;
+  TextView t=text(s,16,main?colors.onAccent:colors.text);
+  t.setBackground(ripple(main?colors.accent:colors.normal,16));
+  t.setGravity(17);t.setMinHeight(dp(50));t.setPadding(dp(10),dp(8),dp(10),dp(8));
+  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(10);
+  box.addView(t,lp);t.setOnClickListener(v->action.run());return t;
  }
- android.content.SharedPreferences prefs(){return getSharedPreferences("dita",MODE_PRIVATE);}
+ void go(String name){startActivity(new Intent(this,Setup.class).putExtra("screen",name));}
+ void heading(String title){
+  LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);
+  boolean home=screen.equals("home");
+  ImageView mark=icon(home?R.drawable.wave:R.drawable.back,home?colors.onAccent:colors.text);
+  mark.setBackground(ripple(home?colors.accent:colors.normal,16));
+  if(!home){mark.setContentDescription("Voltar");mark.setOnClickListener(v->finish());}
+  bar.addView(mark,dp(46),dp(46));
+  TextView h=text(title,home?34:26,colors.text);
+  h.setTypeface(Typeface.create("sans-serif-medium",0));h.setLetterSpacing(-0.03f);
+  h.setPadding(dp(14),0,0,0);bar.addView(h,new LinearLayout.LayoutParams(0,-2,1));
+  if(home){
+   status=text("",13,colors.text);status.setBackground(shape(colors.normal,24));
+   status.setPadding(dp(12),dp(8),dp(12),dp(8));bar.addView(status);
+  }
+  root.addView(bar,-1,-2);
+ }
+ void home(){
+  heading("Dita");
+  activation=button("Ativar o Dita",true,()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
+  EditText test=new EditText(this);
+  test.setHint("Teste o teclado aqui");test.setHintTextColor(muted);test.setTextColor(colors.text);test.setTextSize(16);
+  test.setBackground(shape(colors.normal,18));test.setSingleLine();test.setSaveEnabled(false);
+  test.setPadding(dp(16),0,dp(16),0);
+  Drawable keys=getDrawable(R.drawable.keys).mutate();keys.setTint(muted);
+  test.setCompoundDrawablesWithIntrinsicBounds(keys,null,null,null);test.setCompoundDrawablePadding(dp(12));
+  LinearLayout.LayoutParams field=new LinearLayout.LayoutParams(-1,dp(54));field.topMargin=dp(22);
+  root.addView(test,field);
+  section("Teclado");
+  lookSummary=entry(R.drawable.look,"Aparência","",()->go("look"));
+  buzzSummary=entry(R.drawable.touch,"Toque e gestos","",()->go("touch"));
+  entry(R.drawable.write,"Digitação","",()->go("typing"));
+  voiceSummary=entry(R.drawable.mic,"Ditado","",()->go("voice"));
+  section("Biblioteca");
+  entry(R.drawable.sticker,"Minhas figurinhas","",()->startActivity(new Intent(this,StickerActivity.class)));
+  entry(R.drawable.book,"Dicionário pessoal","",()->go("words"));
+  entry(R.drawable.bolt,"Atalhos de texto","",()->go("shortcuts"));
+  section("Sistema");
+  entry(R.drawable.swap,"Trocar teclado","",()->getSystemService(InputMethodManager.class).showInputMethodPicker());
+  entry(R.drawable.keys,"Teclados do Android","",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
+  entry(R.drawable.privacy,"Privacidade","",()->go("privacy"));
+  TextView version=text("Dita 1.21  ·  Português do Brasil",13,muted);
+  version.setGravity(Gravity.CENTER);version.setPadding(0,dp(20),0,dp(8));root.addView(version);
+ }
+ void testField(){
+  section("Teste o teclado");
+  EditText edit=new EditText(this);edit.setHint("Toque aqui para digitar");edit.setTextSize(16);
+  edit.setHintTextColor(muted);edit.setTextColor(colors.text);edit.setMinLines(2);edit.setSaveEnabled(false);
+  edit.setBackground(null);edit.setPadding(0,dp(12),0,dp(12));
+  edit.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+  box.addView(edit,-1,-2);
+ }
+ void preview(){if(sample!=null)sample.invalidate();}
+ void look(){
+  heading("Aparência");
+  sample=new KeyPreview(this);
+  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(206));lp.topMargin=dp(14);
+  root.addView(sample,lp);
+  themes();
+  section("Tamanho do teclado");
+  slider("height","Altura",40,72,52);
+  slider("width","Largura",80,100,100);
+  box=root;
+  button("Restaurar tamanho padrão",false,()->{prefs().edit().remove("height").remove("width").apply();recreate();});
+  section("Teclas");
+  slider("size","Tamanho das letras",16,26,21);
+  slider("radius","Cantos arredondados",0,22,10);
+  toggle("contrast","Alto contraste");
+  note("A prévia é ilustrativa. Reabra o teclado para aplicar os ajustes.");
+  testField();
+ }
+ void voice(){
+  heading("Ditado");
+  sectionTitle("Microfone");
+  mic=button("Permitir microfone",true,()->{
+   if(prefs().getBoolean("asked_audio",false)&&!shouldShowRequestPermissionRationale("android.permission.RECORD_AUDIO"))
+    startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+getPackageName())));
+   else{
+    prefs().edit().putBoolean("asked_audio",true).apply();
+    requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},1);
+   }
+  });
+  note("O microfone é opcional. O serviço de voz do Android pode processar o áudio online.");
+  section("Reconhecimento");
+  toggle("continuous","Ditado contínuo");
+  note("Após cada frase, o microfone recomeça a ouvir até você parar, sair do campo ou ocorrer um erro.");
+  testField();
+ }
+ void touch(){
+  heading("Toque e gestos");
+  section("Vibração");touchSettings();
+  section("Barra de espaço");
+  toggle("slide","Deslizar para mover o cursor");
+  slider("step","Distância por caractere",8,28,14);
+  note("Quanto menor a distância, mais rápido o cursor se move.");
+  section("Pressão longa");
+  toggle("hold","Acentos ao segurar");
+  testField();
+ }
+ void typing(){
+  heading("Digitação");
+  section("Ao escrever");
+  toggle("auto","Correção automática");
+  toggle("suggest","Sugestões de palavras");
+  toggle("period","Ponto com dois espaços");
+  section("Personalização");
+  entry(R.drawable.book,"Dicionário pessoal","",()->go("words"));
+  entry(R.drawable.bolt,"Atalhos de texto","",()->go("shortcuts"));
+  testField();
+ }
+ void privacy(){
+  heading("Privacidade");
+  section("Neste aparelho");
+  label("O Dita não registra o que você digita. Dicionário, atalhos e figurinhas são salvos no aparelho.",15,colors.text).setPadding(0,dp(16),0,dp(16));
+  note("O histórico da área de transferência guarda apenas itens importados. Eles expiram após uma hora. Favoritos ficam até encerrar o serviço ou apagar.");
+  section("Compartilhamento");
+  label("O serviço de ditado pode enviar áudio para processamento online. O WhatsApp pode consultar os pacotes de figurinhas que você criar para ele.",15,colors.text).setPadding(0,dp(16),0,dp(16));
+ }
+ void style(Switch control){
+  control.setTextColor(colors.text);control.setSwitchPadding(dp(8));
+  control.setThumbTintList(ColorStateList.valueOf(0xffffffff));
+  control.setTrackTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked},{}},
+    new int[]{colors.light?0xff242426:0xff77777e,colors.light?0xffbebec4:0xff404046}));
+ }
  void toggle(String id,String text){
   Switch option=new Switch(this);
   option.setText(text);option.setTextSize(16);option.setMinHeight(dp(50));
   option.setChecked(prefs().getBoolean(id,!id.equals("continuous")&&!id.equals("contrast")));
-  option.setOnCheckedChangeListener((button,value)->prefs().edit().putBoolean(id,value).apply());
+  option.setOnCheckedChangeListener((button,value)->{
+   prefs().edit().putBoolean(id,value).apply();preview();
+  });
+  style(option);
   box.addView(option);
  }
- void field(String id,String title,String hint){
-  label(title,16,colors.text).setPadding(0,dp(18),0,dp(6));
+ void field(String id,String hint){
   EditText edit=new EditText(this);edit.setId(id.equals("words")?111:112);edit.setHint(hint);edit.setText(prefs().getString(id,id.equals("shortcuts")?"/oi=Olá, tudo bem?":""));
   edit.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
   edit.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(3000)});
-  box.addView(edit);
-  button("Salvar",false,()->{
-   prefs().edit().putString(id,edit.getText().toString().trim()).apply();
+  edit.setMinLines(4);edit.setGravity(Gravity.TOP);edit.setTextSize(16);
+  edit.setTextColor(colors.text);edit.setHintTextColor(muted);
+  edit.setBackground(null);edit.setPadding(0,dp(14),0,dp(14));
+  box.addView(edit,-1,-2);
+  box=root;
+  button("Salvar",true,()->{
+   String value=edit.getText().toString().trim();
+   if(id.equals("shortcuts")&&!value.isEmpty()){
+    java.util.Map<String,String> parsed=Typing.shortcuts(value);
+    int count=0;
+    for(String line:value.split("\n"))if(!line.trim().isEmpty())count++;
+    if(parsed.size()!=count){
+     edit.setError("Use /nome=texto em cada linha, sem repetir atalhos.");return;
+    }
+   }
+   prefs().edit().putString(id,value).apply();
    Toast.makeText(this,"Salvo neste aparelho",Toast.LENGTH_SHORT).show();
   });
  }
  void slider(String id,String title,int min,int max,int initial){
   int value=prefs().getInt(id,initial);
-  TextView caption=label(caption(id,title,value),16,colors.text);
+  LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER_VERTICAL);
+  box.addView(line,-1,-2);
+  TextView name=text(title,16,colors.text);
+  name.setPadding(0,dp(16),0,dp(4));line.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+  TextView caption=text(caption(id,value),14,muted);
+  line.addView(caption);
   caption.setPadding(0,dp(16),0,dp(4));
   SeekBar slider=new SeekBar(this);
+  slider.setProgressTintList(ColorStateList.valueOf(colors.text));slider.setThumbTintList(ColorStateList.valueOf(colors.text));
   slider.setContentDescription(title);
   slider.setMax(max-min);slider.setProgress(value-min);
   slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
    public void onStartTrackingTouch(SeekBar bar){}
    public void onStopTrackingTouch(SeekBar bar){}
    public void onProgressChanged(SeekBar bar,int progress,boolean user){
-    caption.setText(caption(id,title,progress+min));
+    caption.setText(caption(id,progress+min));
     if(user){prefs().edit().putInt(id,progress+min).apply();preview();}
    }
   });
   box.addView(slider,-1,dp(44));
  }
- Appearance colors;
- LinearLayout sample;
  void themes(){
-  label("Tema",16,colors.text).setPadding(0,dp(10),0,dp(8));
+  sectionTitle("Tema");
   RadioGroup group=new RadioGroup(this);
-  group.setOrientation(LinearLayout.HORIZONTAL);
+  group.setOrientation(LinearLayout.HORIZONTAL);group.setBackground(shape(colors.normal,18));group.setPadding(dp(3),dp(3),dp(3),dp(3));
   String[] names={"Sistema","Claro","Escuro"};
   String[] modes={"system","light","dark"};
   String current=prefs().getString("theme","dark");
@@ -74,8 +273,8 @@ public class Setup extends Activity {
    tab.setPadding(dp(2),0,dp(2),0);
    boolean selected=current.equals(modes[i]);
    GradientDrawable bg=new GradientDrawable();
-   bg.setCornerRadius(dp(14));bg.setColor(selected?colors.accent:colors.normal);
-   tab.setBackground(bg);tab.setTextColor(selected?colors.onAccent:colors.text);
+   bg.setCornerRadius(dp(14));bg.setColor(selected?(colors.light?0xffe4e4e9:0xff414144):colors.normal);
+   tab.setBackground(bg);tab.setTextColor(selected?colors.text:muted);
    RadioGroup.LayoutParams params=new RadioGroup.LayoutParams(0,dp(46),1);
    params.setMargins(dp(2),0,dp(2),0);group.addView(tab,params);
    if(selected)group.check(tab.getId());
@@ -85,58 +284,21 @@ public class Setup extends Activity {
    prefs().edit().putString("theme",modes[id-120]).apply();
    recreate();
   });
-  box.addView(group);
-  label("Sistema acompanha o modo claro ou escuro do Android.",14,colors.muted).setPadding(0,dp(8),0,dp(10));
+  box.addView(group,-1,-2);
+  if(current.equals("system"))note("Acompanha o tema do Android.");
  }
- void preview(){
-  if(sample==null)return;
-  int h=Appearance.row(prefs().getInt("height",52),getResources().getConfiguration().orientation==2);
-  int width=prefs().getInt("width",100);
-  int pad=Appearance.inset(sample.getWidth(),width,0);
-  sample.setPadding(pad,dp(4),pad,dp(4));
-  for(int i=0;i<sample.getChildCount();i++){
-   TextView t=(TextView)sample.getChildAt(i);
-   t.getLayoutParams().height=dp(h)-dp(6);
-   t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,prefs().getInt("size",21));
-   GradientDrawable bg=new GradientDrawable();bg.setColor(colors.normal);
-   bg.setCornerRadius(dp(prefs().getInt("radius",10)));
-   t.setBackground(bg);
-  }
-  sample.requestLayout();
- }
- void dimensions(){
-  label("Tamanho do teclado",19,colors.text).setPadding(0,dp(16),0,dp(8));
-  sample=new LinearLayout(this);
-  sample.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-  for(char c:"asdfghj".toCharArray()){
-   TextView t=new TextView(this);t.setText(String.valueOf(c));t.setTextColor(colors.text);
-   t.setGravity(17);t.setIncludeFontPadding(false);
-   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(46),1);
-   lp.setMargins(dp(2),dp(3),dp(2),dp(3));sample.addView(t,lp);
-  }
-  box.addView(sample);
-  sample.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(r-l!=or-ol)preview();});
-  preview();
-  slider("height","Altura",40,72,52);
-  slider("width","Largura",80,100,100);
-  label("A largura mínima depende da tela. Reabra o teclado para aplicar os ajustes.",14,colors.muted);
-  button("Restaurar tamanho padrão",false,()->{
-   prefs().edit().remove("height").remove("width").apply();
-   recreate();
-  });
- }
- String caption(String id,String text,int n){
-  if(id.equals("height"))return text+" · "+Math.round(n*100f/52)+"%";
-  return text+" · "+n+(id.equals("width")?"%":"");
+ String caption(String id,int n){
+  if(id.equals("height"))return Math.round(n*100f/52)+"%";
+  return n+(id.equals("width")?"%":" dp");
  }
  void touchSettings(){
   Switch vibration=new Switch(this);
   vibration.setText("Vibrar ao tocar");vibration.setTextSize(16);vibration.setMinHeight(dp(50));
   vibration.setChecked(prefs().getBoolean("buzz",true));
-  box.addView(vibration);
+  style(vibration);box.addView(vibration);
   Switch custom=new Switch(this);
   custom.setText("Personalizar duração");custom.setTextSize(16);custom.setMinHeight(dp(48));
-  custom.setChecked(prefs().getBoolean(TouchSpeed.CUSTOM,false));box.addView(custom);
+  custom.setChecked(prefs().getBoolean(TouchSpeed.CUSTOM,false));style(custom);box.addView(custom);
   int current=TouchSpeed.clamp(prefs().getInt(TouchSpeed.KEY,TouchSpeed.DEFAULT));
   LinearLayout controls=new LinearLayout(this);
   controls.setOrientation(LinearLayout.VERTICAL);
@@ -145,12 +307,14 @@ public class Setup extends Activity {
   level.setTextSize(15);level.setTextColor(colors.muted);level.setText(TouchSpeed.label(current));
   controls.addView(level);
   SeekBar slider=new SeekBar(this);
+  slider.setProgressTintList(ColorStateList.valueOf(colors.text));slider.setThumbTintList(ColorStateList.valueOf(colors.text));
   slider.setMax(TouchSpeed.max());slider.setProgress(current);
   slider.setContentDescription("Velocidade tátil · "+TouchSpeed.label(current));
   slider.setHapticFeedbackEnabled(false);
   controls.addView(slider,-1,dp(44));
   box.addView(controls);
   TextView hint=label("",14,colors.muted);
+  box=root;
   TextView test=button("Testar vibração",false,()->{
    if(!vibration.isChecked())return;
    int mode=TouchSpeed.mode(custom.isChecked(),slider.getProgress());
@@ -187,51 +351,94 @@ public class Setup extends Activity {
   });
   update.run();
  }
- void settings(){
-  label("Aparência",22,colors.text).setPadding(0,dp(30),0,dp(8));
-  themes();
-  dimensions();
-  toggle("contrast","Alto contraste");
-  slider("size","Tamanho das letras",16,26,21);
-  slider("radius","Cantos arredondados",0,22,10);
-  label("Gestos",22,colors.text).setPadding(0,dp(22),0,dp(8));
-  touchSettings();
-  toggle("period","Ponto com dois espaços");
-  toggle("slide","Mover o cursor pelo espaço");
-  slider("step","Distância por caractere",8,28,14);
-  toggle("hold","Acentos ao segurar");
-  label("Escrita e voz",22,colors.text).setPadding(0,dp(22),0,dp(8));
+ void editor(boolean shortcuts){
+  heading(shortcuts?"Atalhos de texto":"Dicionário pessoal");
+  note(shortcuts?"Um atalho por linha. Digite o atalho e toque em espaço para expandir.":"Separe as palavras por vírgula. O teclado vai sugeri-las e preservar a grafia.");
+  section(shortcuts?"Meus atalhos":"Minhas palavras");
+  field(shortcuts?"shortcuts":"words",shortcuts?"/oi=Olá, tudo bem?":"Dita, Lucas, Android");
+  testField();
  }
+ @SuppressWarnings("deprecation")
  public void onCreate(Bundle state){
   boolean night=(getResources().getConfiguration().uiMode&android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES;
-  colors=new Appearance(prefs().getString("theme","dark"),night);
+  theme=prefs().getString("theme","dark");colors=new Appearance(theme,night);
   setTheme(colors.light?android.R.style.Theme_Material_Light_NoActionBar:android.R.style.Theme_Material_NoActionBar);
   super.onCreate(state);
-  ScrollView page=new ScrollView(this); page.setId(115);page.setBackgroundColor(colors.light?0xfff4f4f7:colors.background);
-  box=new LinearLayout(this);box.setOrientation(1);
-  box.setPadding(dp(24),dp(68),dp(24),dp(44));page.addView(box);setContentView(page);
-  label("Dita",34,colors.text);
-  label("Português do Brasil",16,colors.muted).setPadding(0,dp(6),0,dp(20));
-  mic=button("Permitir microfone",false,()->requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},1));
-  button("Ativar Dita nas configurações",false,()->startActivity(new Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS)));
-  button("Trocar teclado",true,()->getSystemService(InputMethodManager.class).showInputMethodPicker());
-  settings();
-  button("Minhas figurinhas",false,()->startActivity(new Intent(this,StickerActivity.class)));
-  toggle("continuous","Ditado contínuo");
-  label("Reinicia o microfone após cada frase até parar, sair do campo ou ocorrer um erro.",14,colors.muted);
-  toggle("auto","Correção automática");
-  toggle("suggest","Sugestões");
-  field("words","Dicionário pessoal","Separe as palavras por vírgula");
-  field("shortcuts","Atalhos · um por linha","/oi=Olá, tudo bem?");
-  label("Teste o teclado",21,colors.text).setPadding(0,dp(36),0,dp(8));
-  EditText test=new EditText(this);test.setHint("Digite ou toque em Ditar");test.setMinLines(3);test.setSaveEnabled(false);
-  test.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-  test.setBackgroundColor(colors.normal);test.setPadding(dp(14),dp(12),dp(14),dp(12));box.addView(test);
-  label("Faça uma pausa para inserir a frase. Use Enter para começar outra linha.\n\nO microfone é opcional. O histórico importado fica em memória. Atalhos e palavras pessoais ficam no aparelho. O serviço de voz do Android pode processar o áudio online.",15,colors.muted).setPadding(0,dp(20),0,0);
+  screen=getIntent().getStringExtra("screen");
+  if(screen==null)screen="home";
+  canvas=colors.light?0xfff3f3f8:colors.background;
+  muted=colors.light?0xff606068:0xffb2b2ba;
+  ScrollView page=new ScrollView(this);page.setId(115);page.setBackgroundColor(canvas);
+  page.setVerticalScrollBarEnabled(false);page.setClipToPadding(false);
+  root=column();box=root;root.setFocusableInTouchMode(true);
+  page.addView(root);
+  LinearLayout surface=column();surface.setBackgroundColor(canvas);
+  surface.addView(page,new LinearLayout.LayoutParams(-1,0,1));setContentView(surface);
+  getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN);
+  getWindow().setStatusBarColor(canvas);getWindow().setNavigationBarColor(canvas);
+  if(colors.light)getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+  int side=Math.max(dp(18),(getResources().getDisplayMetrics().widthPixels-dp(560))/2);
+  root.setPadding(side,dp(22),side,dp(24));
+  if(android.os.Build.VERSION.SDK_INT>=30){
+   surface.setOnApplyWindowInsetsListener((v,insets)->{
+    android.graphics.Insets safe=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
+    v.setPadding(safe.left,safe.top,safe.right,safe.bottom);
+    return insets;
+   });
+   getWindow().setDecorFitsSystemWindows(false);
+   surface.requestApplyInsets();
+  }
+  switch(screen){
+   case "look":look();break;
+   case "voice":voice();break;
+   case "touch":touch();break;
+   case "typing":typing();break;
+   case "privacy":privacy();break;
+   case "words":case "shortcuts":editor(screen.equals("shortcuts"));break;
+   default:home();
+  }
+  if(sample!=null&&getResources().getConfiguration().screenHeightDp>=600){
+   // Keep the preview visible while allowing the controls below it to scroll.
+   LinearLayout pinned=column();
+   View bar=root.getChildAt(0);
+   root.removeView(bar);root.removeView(sample);
+   pinned.setPadding(side,dp(16),side,0);
+   pinned.addView(bar);pinned.addView(sample);
+   surface.addView(pinned,0,new LinearLayout.LayoutParams(-1,-2));
+   root.setPadding(side,0,side,dp(24));
+   surface.addOnLayoutChangeListener((v,l,t,r,b,a,c,d,e)->{
+    boolean enough=b-t-v.getPaddingTop()-v.getPaddingBottom()>=dp(520);
+    int visibility=enough?View.VISIBLE:View.GONE;
+    if(sample.getVisibility()!=visibility)sample.setVisibility(visibility);
+   });
+  }
+ }
+ void refreshStatus(){
+  boolean audio=checkSelfPermission("android.permission.RECORD_AUDIO")==0;
+  if(mic!=null){
+   mic.setEnabled(!audio);
+   mic.setText(audio?"Microfone autorizado":"Permitir microfone");
+  }
+  if(status==null)return;
+  boolean enabled=false,active=false;
+  String current=Settings.Secure.getString(getContentResolver(),Settings.Secure.DEFAULT_INPUT_METHOD);
+  for(InputMethodInfo info:getSystemService(InputMethodManager.class).getEnabledInputMethodList()){
+   if(info.getPackageName().equals(getPackageName())){enabled=true;active=info.getId().equals(current);break;}
+  }
+  activation.setVisibility(enabled?View.GONE:View.VISIBLE);
+  status.setText(active?"Em uso":enabled?"Ativado":"Desativado");
+  lookSummary.setText(theme.equals("system")?"Sistema":colors.light?"Claro":"Escuro");
+  voiceSummary.setText(audio?"Permitido":"Configurar");
+  buzzSummary.setText(!prefs().getBoolean("buzz",true)?"Sem vibração":
+    prefs().getBoolean(TouchSpeed.CUSTOM,false)?"Manual":"Sistema");
  }
  public void onResume(){
   super.onResume();
-  boolean ok=checkSelfPermission("android.permission.RECORD_AUDIO")==0;
-  mic.setEnabled(!ok);mic.setText(ok?"Microfone autorizado":"Permitir microfone");
+  if(!prefs().getString("theme","dark").equals(theme)){recreate();return;}
+  refreshStatus();
+ }
+ public void onWindowFocusChanged(boolean focus){
+  super.onWindowFocusChanged(focus);
+  if(focus)refreshStatus();
  }
 }
