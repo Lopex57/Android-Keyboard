@@ -7,6 +7,12 @@ class Checks {
   assert Typing.period("á ",310);
   assert !Typing.period("! ",100);
   assert !Typing.period("a ",600);
+  assert Typing.correct("Voce","").equals("Você");
+  assert Typing.correct("nao","nao").equals("nao");
+  assert Typing.word("oi, amanhã").equals("amanhã");
+  assert Typing.word("eu@site").isEmpty();
+  assert Typing.suggest("Di","Dita").contains("Dita");
+  assert Typing.suggest("v","").size()==3;
   System.out.println("OK");
  }
 }
