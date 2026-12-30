@@ -1,4 +1,4 @@
-# Tylo 2.13
+# Tylo 2.14
 
 Teclado Android 8+ escrito em Java. Abra a pasta do projeto no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
 
@@ -136,3 +136,8 @@ Ativação opcional em Digitação. Até 256 termos de 3 a 32 letras, confirmado
 
 ## 2.13 · Próxima palavra
 Em Digitação, mantenha Sugestões de palavras e Prever próxima palavra ligados para receber continuações após o espaço. A busca considera até duas palavras anteriores, sem armazenar frases. Usa sequências repetidas de UD Portuguese-Bosque e uma lista de expressões de conversa em tools/conversa.txt. Para regenerar execute python3 tools/phrases.py. Nem toda combinação terá continuação. O aprendizado de palavras é separado e opcional.
+
+## 2.14 · Navegação do teclado
+No Android 16 e posteriores o Tylo solicita a ocultação da faixa de navegação do teclado ao anexar e exibir a janela. O sistema decide se aceita. Os gestos e a navegação global ficam inalterados. Se o Android delegar o acesso à troca de teclado, PT na faixa superior abre os ajustes do Tylo. A escolha acontece em Sistema → Trocar teclado.
+
+Validação em aparelho: abrir e fechar o teclado, alternar aplicativos, girar a tela e testar emojis, figurinhas e Voltar. Conferir se a seta e o globo desaparecem sem sobreposição à barra de espaço. Testar também com mais de um teclado habilitado.

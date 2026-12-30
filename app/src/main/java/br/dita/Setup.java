@@ -101,6 +101,12 @@ public class Setup extends Activity {
   }
   root.addView(bar,-1,-2);
  }
+ void systemSettings(){
+  section("Sistema");
+  entry(R.drawable.swap,"Trocar teclado","",()->getSystemService(InputMethodManager.class).showInputMethodPicker());
+  entry(R.drawable.keys,"Teclados do Android","",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
+  entry(R.drawable.privacy,"Privacidade","",()->go("privacy"));
+ }
  void home(){
   heading("tylo");
   activation=button("Ativar o Tylo",true,()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
@@ -121,11 +127,8 @@ public class Setup extends Activity {
   entry(R.drawable.sticker,"Minhas figurinhas","",()->startActivity(new Intent(this,StickerActivity.class)));
   entry(R.drawable.book,"Dicionário pessoal","",()->go("words"));
   entry(R.drawable.bolt,"Atalhos de texto","",()->go("shortcuts"));
-  section("Sistema");
-  entry(R.drawable.swap,"Trocar teclado","",()->getSystemService(InputMethodManager.class).showInputMethodPicker());
-  entry(R.drawable.keys,"Teclados do Android","",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
-  entry(R.drawable.privacy,"Privacidade","",()->go("privacy"));
-  TextView version=text("Tylo 2.13  ·  Digite no seu ritmo.",13,muted);
+  systemSettings();
+  TextView version=text("Tylo 2.14  ·  Digite no seu ritmo.",13,muted);
   version.setGravity(Gravity.CENTER);version.setPadding(0,dp(20),0,dp(8));root.addView(version);
  }
  void testField(){
@@ -457,6 +460,7 @@ public class Setup extends Activity {
    surface.requestApplyInsets();
   }
   switch(screen){
+   case "system":heading("Ajustes do Tylo");systemSettings();break;
    case "look":look();break;
    case "voice":voice();break;
    case "touch":touch();break;

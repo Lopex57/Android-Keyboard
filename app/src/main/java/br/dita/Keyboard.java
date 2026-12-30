@@ -428,6 +428,10 @@ public class Keyboard extends InputMethodService {
  public View onCreateInputView(){
   dismissHold();
   box=new LinearLayout(this){
+   protected void onAttachedToWindow(){
+    super.onAttachedToWindow();
+    ImeBar.hide(this);
+   }
    protected void onLayout(boolean changed,int left,int top,int right,int bottom){
     super.onLayout(changed,left,top,right,bottom);
     if(changed&&this==box)requestApplyInsets();
@@ -467,6 +471,7 @@ public class Keyboard extends InputMethodService {
  }
  public void onStartInputView(EditorInfo e,boolean restarting){
   super.onStartInputView(e,restarting);
+  ImeBar.hide(box);
   loadPersonal();
   pulse=null;
   if(box!=null)box.requestApplyInsets();
@@ -481,6 +486,7 @@ public class Keyboard extends InputMethodService {
  }
  public void onWindowShown(){
   super.onWindowShown();
+  ImeBar.hide(box);
   if(box!=null)box.requestApplyInsets();
  }
  public void onFinishInputView(boolean finishing){typed=learnedWords="";dismissHold();pendingTap=null;cancel();clearBar();super.onFinishInputView(finishing);}
@@ -723,7 +729,35 @@ public class Keyboard extends InputMethodService {
    });
   }
  }
+ // Public InputMethodService callback since API 36. The project still builds with SDK 35.
+ private boolean systemRequestsAccess;
+ private TextView settingsAccess;
+ public void onCustomImeSwitcherButtonRequestedVisible(boolean visible){
+  systemRequestsAccess=visible;
+  syncSettingsAccess();
+ }
+ private void syncSettingsAccess(){
+  if(settingsAccess!=null){
+   if(!systemRequestsAccess){
+    if(settingsAccess.getParent() instanceof LinearLayout)
+     ((LinearLayout)settingsAccess.getParent()).removeView(settingsAccess);
+    settingsAccess=null;
+   }
+   return;
+  }
+  if(!systemRequestsAccess||box==null||!(box.getChildAt(0) instanceof LinearLayout))return;
+  LinearLayout header=(LinearLayout)box.getChildAt(0);
+  // Open Tylo settings. The actual system picker stays in Setup.
+  settingsAccess=key(header,"PT",1.2f,false,()->startActivity(new Intent(this,Setup.class)
+    .putExtra("screen","system").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
+  settingsAccess.setContentDescription("Ajustes do Tylo para escolher o teclado");
+ }
  void render(){
+  settingsAccess=null;
+  buildKeyboard();
+  syncSettingsAccess();
+ }
+ private void buildKeyboard(){
   dismissHold();
   dedicated=prefs().getBoolean("dedicated_c",false);
   if(box==null)return;
