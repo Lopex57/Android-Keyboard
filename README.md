@@ -1,4 +1,4 @@
-# Dita 1.19
+# Dita 1.20
 
 Teclado Android 8+ escrito em Java. Abra a pasta Dita no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
 
@@ -71,7 +71,12 @@ A barra de espaço ocupa 47% da última linha. Segure a vogal ou use ?123 → á
 A área de entrada respeita o espaço ocupado pela navegação. O Android gerencia os controles de navegação do sistema. Confira em retrato e paisagem com navegação por gestos e por botões.
 
 ## 1.18 · Emojis e figurinhas
-Toque na carinha no canto superior esquerdo para abrir o painel. Escolha a aba de emojis ou o adesivo de canto dobrado. A lupa pesquisa localmente na aba atual. Digite o termo e toque em Ver. Gerenciar abre a coleção de figurinhas. ABC volta às letras. Segurar a vírgula continua dando acesso às ferramentas. O painel fica oculto em campos de senha.
+Toque na carinha no canto superior esquerdo para abrir o painel. Escolha a aba de emojis ou o adesivo de canto dobrado. A lupa pesquisa localmente na aba atual. Digite o termo e toque em Buscar. Gerenciar abre a coleção de figurinhas. ABC volta às letras. Segurar a vírgula continua dando acesso às ferramentas. O painel fica oculto em campos de senha.
 
 ## 1.19
 O Dita oferece a troca de teclado somente nas configurações do aplicativo. A barra de digitação e os painéis não incluem botão ou atalho de troca. A barra de navegação do Android pode exibir um seletor próprio.
+
+## 1.20 · Painéis de emojis e figurinhas
+Use as abas inferiores para alternar sem mudar a posição do botão ABC. A busca local fica no topo. Em Figurinhas, use Gerenciar para editar sua coleção e + para importar imagens. Para favoritar, segure uma figurinha. Quando há itens, Todas, Recentes e Favoritas filtram a grade. Limpar busca e Ver todas restauram a lista.
+
+Teste no celular em tema claro e escuro, no tamanho mínimo e no padrão. Verifique a coleção vazia e com itens, as buscas sem resultados, a rolagem das grades e o retorno às letras.

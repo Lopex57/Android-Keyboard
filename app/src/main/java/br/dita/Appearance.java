@@ -24,6 +24,10 @@ final class Appearance {
   if(!sliding&&(Math.abs(dx)<slop||Math.abs(dx)<=Math.abs(dy)))return 0;
   return (int)(dx/step);
  }
+ static int cell(int height,int minSize){
+  int rows=Math.max(1,height/Math.max(1,minSize));
+  return Math.max(1,height/rows);
+ }
  static int row(int height,boolean landscape){
   int h=Math.max(40,Math.min(72,height));
   return landscape?Math.round(32+(h-40)*0.5f):h;
