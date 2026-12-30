@@ -1,4 +1,4 @@
-# Dita 1.11
+# Dita 1.12
 
 Teclado Android 8+ escrito em Java. Abra a pasta Dita no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
 
@@ -35,3 +35,8 @@ O botão de ditado usa fundo branco e microfone escuro, inclusive com alto contr
 
 ## 1.9
 O microfone branco ficou mais largo e retangular. A tecla cinza de retorno mostra uma seta ou a ação do campo, como Buscar e Enviar. Em texto multilinha a seta insere uma quebra de linha.
+
+## 1.12
+Em Dita → Aparência, escolha Sistema, Claro ou Escuro. Sistema acompanha o Android. A configuração inicial é Escuro. O microfone usa a cor inversa do fundo. A prévia mostra uma fileira de letras.
+
+Ajuste altura e largura separadamente. O teclado permanece centralizado e limita a redução em telas pequenas. Em paisagem a altura é adaptada. Restaurar tamanho padrão recupera as dimensões originais sem alterar tema, letras ou gestos. Reabra o teclado para aplicar. Verifique também sugestões, ditado e painéis nos dois temas.
