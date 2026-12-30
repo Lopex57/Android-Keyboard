@@ -125,7 +125,7 @@ public class Setup extends Activity {
   entry(R.drawable.swap,"Trocar teclado","",()->getSystemService(InputMethodManager.class).showInputMethodPicker());
   entry(R.drawable.keys,"Teclados do Android","",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
   entry(R.drawable.privacy,"Privacidade","",()->go("privacy"));
-  TextView version=text("Tylo 2.9  ·  Digite no seu ritmo.",13,muted);
+  TextView version=text("Tylo 2.10  ·  Digite no seu ritmo.",13,muted);
   version.setGravity(Gravity.CENTER);version.setPadding(0,dp(20),0,dp(8));root.addView(version);
  }
  void testField(){
@@ -224,6 +224,12 @@ public class Setup extends Activity {
   section("Neste aparelho");
   label("O Tylo não registra o que você digita. Dicionário, atalhos e figurinhas são salvos no aparelho.",15,colors.text).setPadding(0,dp(16),0,dp(16));
   note("O histórico da área de transferência guarda apenas itens importados. Eles expiram após uma hora. Favoritos ficam até encerrar o serviço ou apagar.");
+  section("Dicionários offline");
+  try(java.io.BufferedReader reader=new java.io.BufferedReader(new java.io.InputStreamReader(getResources().openRawResource(R.raw.credits),"UTF-8"))){
+   StringBuilder credits=new StringBuilder();
+   for(String line;(line=reader.readLine())!=null;)credits.append(line).append("\n");
+   label(credits.toString().trim(),14,colors.text).setPadding(0,dp(14),0,dp(14));
+  }catch(java.io.IOException ignored){}
   section("Compartilhamento");
   label("O serviço de ditado pode enviar áudio para processamento online. O WhatsApp pode consultar os pacotes de figurinhas que você criar para ele.",15,colors.text).setPadding(0,dp(16),0,dp(16));
  }

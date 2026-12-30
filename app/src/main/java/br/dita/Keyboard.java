@@ -91,6 +91,20 @@ public class Keyboard extends InputMethodService {
    insert(result);return true;
   }finally{ic.endBatchEdit();}
  }
+ private Lexicon frequency;
+ private boolean closed;
+ public void onCreate(){
+  super.onCreate();
+  new Thread(()->{
+   try{
+    Lexicon loaded=new Lexicon(getResources().openRawResource(R.raw.frequency));
+    timer.post(()->{if(!closed){frequency=loaded;refreshVocabulary();}});
+   }catch(java.io.IOException ignored){/* Keep the built-in fallback. */}
+  },"TyloWords").start();
+ }
+ void refreshVocabulary(){
+  if(suggestions!=null&&prose&&!secret&&enabled("suggest"))showSuggestions(displayedWord);
+ }
  private final TextView[] candidates=new TextView[3];
  private String displayedWord="";
  private final Runnable pendingRefresh=this::refresh;
@@ -120,7 +134,7 @@ public class Keyboard extends InputMethodService {
   displayedWord=word;
   int count=0;
   if(!word.isEmpty()){
-   for(String suggestion:Typing.suggest(word,prefs().getString("words",""))){
+   for(String suggestion:Typing.suggest(word,prefs().getString("words",""),frequency)){
     TextView t=candidates[count++];
     t.setText(suggestion);t.setTextColor(colors.text);t.setEnabled(true);t.setVisibility(View.VISIBLE);
    }
@@ -424,7 +438,7 @@ public class Keyboard extends InputMethodService {
  }
  public void onFinishInputView(boolean finishing){dismissHold();pendingTap=null;cancel();clearBar();super.onFinishInputView(finishing);}
  public void onFinishInput(){dismissHold();pendingTap=null;cancel();clearBar();super.onFinishInput();}
- public void onDestroy(){dismissHold();cancel();clearBar();timer.removeCallbacksAndMessages(null);history.clear();super.onDestroy();}
+ public void onDestroy(){closed=true;dismissHold();cancel();clearBar();timer.removeCallbacksAndMessages(null);history.clear();super.onDestroy();}
  LinearLayout row(){
   LinearLayout r=new LinearLayout(this);
   box.addView(r,-1,dp(rowHeight));
