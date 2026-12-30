@@ -1,4 +1,4 @@
-# Dita 1.12
+# Dita 1.13
 
 Teclado Android 8+ escrito em Java. Abra a pasta Dita no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
 
@@ -40,3 +40,14 @@ O microfone branco ficou mais largo e retangular. A tecla cinza de retorno mostr
 Em Dita → Aparência, escolha Sistema, Claro ou Escuro. Sistema acompanha o Android. A configuração inicial é Escuro. O microfone usa a cor inversa do fundo. A prévia mostra uma fileira de letras.
 
 Ajuste altura e largura separadamente. O teclado permanece centralizado e limita a redução em telas pequenas. Em paisagem a altura é adaptada. Restaurar tamanho padrão recupera as dimensões originais sem alterar tema, letras ou gestos. Reabra o teclado para aplicar. Verifique também sugestões, ditado e painéis nos dois temas.
+
+## 1.13 · Figurinhas
+No teclado, abra o ícone de quatro quadrados → Figurinhas. Toque em Criar, escolha até 30 imagens e confira a primeira na prévia. O nome e o formato (inteira, quadrada ou circular) serão aplicados a todas. O Dita cria arquivos WebP estáticos de 512 × 512 com margem transparente e até 100.000 bytes. Não remove o fundo da foto. Uma animação importada vira imagem fixa.
+
+- Toque para inserir uma figurinha em um campo que aceite WebP. Dependendo do aplicativo, o toque pode enviar imediatamente, abrir uma prévia ou inserir uma imagem comum. O histórico registra inserções aceitas pelo editor, sem confirmação de entrega.
+- Segure para favoritar. A busca usa os nomes da coleção do Dita. Não consulta o catálogo do WhatsApp ou GIPHY.
+- Abra Pacotes ou Dita → Minhas figurinhas. Segure uma imagem para editar seu nome ou excluir. Selecione de 3 a 30 imagens e toque em Adicionar ao WhatsApp. Nomeie o pacote e confirme no WhatsApp. O máximo é dez pacotes.
+- Os arquivos ficam no armazenamento privado do Dita. A partir de Continuar, o provedor de pacotes permite ao WhatsApp consultar os pacotes criados, inclusive se você cancelar a confirmação. Para retirar o acesso, exclua o pacote em Meus pacotes do WhatsApp. Isso não apaga cópias previamente compartilhadas. A inserção individual compartilha apenas a imagem escolhida por URI.
+- Teste no aparelho com três fotos em retrato e paisagem, uma imagem transparente, busca, favoritas, remoção e importação do pacote. Confira o teclado em um campo de senha e em um campo sem suporte a imagens.
+
+Referências: https://github.com/WhatsApp/stickers/tree/main/Android e https://developer.android.com/develop/ui/views/touch-and-input/image-keyboard

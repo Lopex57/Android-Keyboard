@@ -44,6 +44,19 @@ class Checks {
   assert Typing.context("",0,0).word().isEmpty();
   assert Typing.suggest("na","").contains("não");
   assert Typing.suggest("Voce","").iterator().next().equals("Você");
+  String a="0123456789abcdef0123456789abcdef",b="abcde0123456789fabcde0123456789f";
+  java.util.List<String> pack=StickerRules.ids(a+","+a+",../private");
+  assert pack.size()==1;
+  assert StickerRules.packSize(3)&&StickerRules.packSize(30);
+  assert !StickerRules.packSize(2)&&!StickerRules.packSize(31);
+  assert StickerRules.accepts(100000)&&!StickerRules.accepts(100001)&&!StickerRules.accepts(0);
+  assert StickerRules.asset(pack,"tray.png").equals(a+".png");
+  assert StickerRules.asset(pack,a+".webp").equals(a+".webp");
+  assert StickerRules.asset(pack,b+".webp")==null;
+  assert StickerRules.asset(pack,"../"+a+".webp")==null;
+  assert StickerRules.asset(StickerRules.ids(""),"tray.png")==null;
+  assert StickerRules.matches("Coração","coracao");
+  assert !StickerRules.matches("Festa","gato");
   System.out.println("OK");
  }
 }
