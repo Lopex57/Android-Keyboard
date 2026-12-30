@@ -22,6 +22,15 @@ class Checks {
   assert Typing.height(100,false)==64;
   assert Typing.height(0,false)==44;
   assert Typing.height(64,true)==44;
+  assert Typing.context("oi voce",7,7).word().equals("voce");
+  assert Typing.context("café",2,2).word().isEmpty();
+  assert Typing.context("teste",0,5)==null;
+  assert Typing.context("abc",-1,-1)==null;
+  assert Typing.context("abc",4,4)==null;
+  assert Typing.context("abc!",3,3).word().equals("abc");
+  assert Typing.context("",0,0).word().isEmpty();
+  assert Typing.suggest("na","").contains("não");
+  assert Typing.suggest("Voce","").iterator().next().equals("Você");
   System.out.println("OK");
  }
 }
