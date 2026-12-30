@@ -36,11 +36,11 @@ public class Keyboard extends InputMethodService {
  void refresh(){
   if(suggestions==null)return;
   suggestions.removeAllViews();
-  String word=currentWord();
+  String word=prose&&enabled("suggest")?currentWord():"";
   for(String s:Typing.suggest(word,prefs().getString("words",""))){
-   TextView t=key(suggestions,"Sugestão",1,false,()->replace(word,s+" "));
-   t.setText(s);t.setTextSize(15);t.setBackgroundColor(0xff101010);
+   key(suggestions,s,1,false,()->replace(word,s+" "));
   }
+  if(suggestions.getChildCount()==0)key(suggestions,"Português (BR)",1,false,null);
  }
  public void onUpdateSelection(int a,int b,int c,int d,int e,int f){
   super.onUpdateSelection(a,b,c,d,e,f);
@@ -116,6 +116,7 @@ public class Keyboard extends InputMethodService {
     key(r,"×",1,false,()->{history.remove(item);render();});
    }
   }else{
+   if(shortcuts().isEmpty())key(itemRow(list),"Nenhum atalho salvo",1,false,null);
    for(java.util.Map.Entry<String,String> e:shortcuts().entrySet())
     pasteKey(itemRow(list),e.getKey()+"   "+e.getValue(),e.getValue());
   }
@@ -125,7 +126,7 @@ public class Keyboard extends InputMethodService {
  }
  void pasteKey(LinearLayout r,String label,String value){
   TextView button=key(r,"Texto",6,false,()->{if(!secret){panel=0;insert(value);render();}});
-  button.setText(label);button.setEllipsize(android.text.TextUtils.TruncateAt.END);
+  button.setText(label.trim().isEmpty()?"Espaços ou quebras de linha":label);button.setEllipsize(android.text.TextUtils.TruncateAt.END);
  }
  java.util.Map<String,String> shortcuts(){
   return Typing.shortcuts(prefs().getString("shortcuts","/oi=Olá, tudo bem?"));
@@ -202,6 +203,7 @@ public class Keyboard extends InputMethodService {
  public View onCreateInputView(){
   box=new LinearLayout(this);
   box.setOrientation(1);
+  box.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
   box.setBackgroundColor(0xff000000);
   box.setPadding(dp(5),dp(3),dp(5),dp(9));
   render();
@@ -237,43 +239,53 @@ public class Keyboard extends InputMethodService {
   box.addView(r,-1,dp(h));
   return r;
  }
- TextView key(LinearLayout r,String s,float weight,boolean highlight,Runnable action){
+ // Draw the gap inside the button so taps between key faces still register.
+ void mount(LinearLayout row,View view,float weight,boolean selected,boolean utility,Runnable action){
+  boolean bar=row==box.getChildAt(0)||row==suggestions;
+  boolean contrast=prefs().getBoolean("contrast",false);
+  GradientDrawable face=new GradientDrawable();
+  int fill=selected?0xfffafafa:contrast?0xff303030:utility?0xff303032:0xff1b1b1d;
+  if(bar&&!selected&&!utility)fill=0xff000000;
+  face.setColor(fill);
+  if(!selected&&contrast&&action!=null)face.setStroke(dp(1),0xffbbbbbb);
+  face.setCornerRadius(dp(bar?28:prefs().getInt("radius",10)));
+  android.graphics.drawable.Drawable ripple=new android.graphics.drawable.RippleDrawable(
+    android.content.res.ColorStateList.valueOf(selected?0x33000000:0x44ffffff),face,null);
+  int vertical=dp(bar?5:3);
+  view.setBackground(new android.graphics.drawable.InsetDrawable(ripple,dp(2),vertical,dp(2),vertical));
+  view.setPadding(dp(3),0,dp(3),0);
+  row.addView(view,new LinearLayout.LayoutParams(0,-1,weight));
+  if(action!=null)view.setOnClickListener(v->{
+   if(enabled("buzz"))v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+   action.run();
+  });
+ }
+ ImageButton icon(LinearLayout row,int resource,String label,float weight,boolean selected,Runnable action){
+  ImageButton button=new ImageButton(this,null,0);
+  button.setImageResource(resource);
+  button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+  button.setColorFilter(selected?0xff101010:0xfffafafa);
+  button.setContentDescription(label);
+  mount(row,button,weight,selected,true,action);
+  return button;
+ }
+ TextView key(LinearLayout row,String label,float weight,boolean selected,Runnable action){
   TextView t=new TextView(this);
-  t.setGravity(17); t.setText(s); t.setSingleLine();
-  boolean toolbar=r==box.getChildAt(0);
-  boolean space=s.equals("espaço"), enter=s.equals("Enter");
-  int icon=s.equals("Trocar")?R.drawable.globe:s.equals("Ditar")?R.drawable.mic:
-   s.equals("⌫")?R.drawable.erase:s.equals("⇧")?R.drawable.shift:enter?R.drawable.enter:0;
-  int ink=highlight?0xff000000:action==null||space?0xffbdbdbd:0xfffafafa;
-  t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,toolbar||s.length()>1?14:prefs().getInt("size",21));
-  t.setTextColor(ink);
-  if(icon!=0){
-   android.graphics.drawable.Drawable image=getDrawable(icon).mutate();
-   image.setTint(ink);
-   if(enter||s.equals("Ditar")){
-    t.setCompoundDrawablesWithIntrinsicBounds(image,null,null,null);
-    t.setCompoundDrawablePadding(dp(4));
-    t.setPadding(dp(8),0,dp(6),0);
-    t.setAutoSizeTextTypeUniformWithConfiguration(10,14,1,android.util.TypedValue.COMPLEX_UNIT_DIP);
-   }else{
-    t.setContentDescription(s.equals("⌫")?"Apagar":s.equals("⇧")?"Maiúsculas":"Trocar teclado");
-    t.setText("");
-    t.setForeground(image); t.setForegroundGravity(Gravity.CENTER);
-   }
-  }
-  GradientDrawable bg=new GradientDrawable();
-  boolean pill=space||enter||toolbar;
-  bg.setColor(highlight?0xffffffff:toolbar&&!s.equals("Ditar")?0xff000000:
-    pill||icon!=0||s.length()>1?0xff202020:0xff111111);
-  if(!highlight&&(space||s.equals("Ditar")))bg.setStroke(1,0xff505050);
-  if(prefs().getBoolean("contrast",false)&&!highlight&&action!=null){
-   bg.setColor(0xff303030);bg.setStroke(dp(1),0xffaaaaaa);
-  }
-  bg.setCornerRadius(dp(pill?32:prefs().getInt("radius",10)));
-  t.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x44ffffff),bg,null));
-  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,weight);
-  int m=dp(2);lp.setMargins(m,dp(toolbar?6:3),m,dp(toolbar?6:3));r.addView(t,lp);
-  if(action!=null)t.setOnClickListener(v->{if(enabled("buzz"))v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);action.run();});
+  boolean bar=row==box.getChildAt(0)||row==suggestions;
+  boolean space=label.equals("espaço");
+  boolean utility=!bar&&label.length()>1&&panel!=1;
+  t.setText(label);
+  t.setGravity(Gravity.CENTER);
+  t.setSingleLine();
+  t.setIncludeFontPadding(false);
+  t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+  t.setTextColor(selected?0xff101010:space||action==null?0xffc2c2c6:0xfffafafa);
+  int size=label.length()==1?prefs().getInt("size",21):space?14:15;
+  t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,size);
+  if(label.length()>1&&action!=null&&panel!=1)
+   t.setAutoSizeTextTypeUniformWithConfiguration(10,size,1,android.util.TypedValue.COMPLEX_UNIT_DIP);
+  if(selected)t.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
+  mount(row,t,weight,selected,utility,action);
   return t;
  }
  void letters(LinearLayout r,String line){
@@ -304,26 +316,27 @@ public class Keyboard extends InputMethodService {
    }
    key(r,"×",1,false,()->{accents="";render();});
   }else{
-  key(r,"Trocar",1.4f,false,()->{cancel();getSystemService(InputMethodManager.class).showInputMethodPicker();});
-  if(!secret){
-   TextView menu=key(r,"•••",1.3f,false,()->{panel=1;render();});
-   menu.setContentDescription("Emojis, área de transferência e atalhos");
+   icon(r,R.drawable.globe,"Trocar teclado",1.25f,false,
+     ()->getSystemService(InputMethodManager.class).showInputMethodPicker());
+   if(secret){
+    status=key(r,"Senha",8.75f,false,null);
+   }else{
+    icon(r,R.drawable.grid,"Emojis, área de transferência e atalhos",1.25f,false,()->{panel=1;render();});
+    suggestions=new LinearLayout(this);
+    r.addView(suggestions,new LinearLayout.LayoutParams(0,-1,6.25f));
+    refresh();
+    icon(r,R.drawable.mic,"Ditar",1.25f,false,this::listen);
+   }
   }
-  status=key(r,secret?"Senha":"Português (BR)",4.9f,false,null);
-  if(!secret)key(r,"Ditar",2.4f,false,this::listen);
-  }
-  suggestions=prose&&enabled("suggest")?row():null;
-  if(suggestions!=null)suggestions.getLayoutParams().height=dp(36);
-  refresh();
   letters(row(),page==1?"1234567890":page==2?"áàâãéêíóôõ":"qwertyuiop");
   letters(row(),page==1?"@#$%&-+()/":page==2?"úüçñèìòù":"asdfghjklç");
   r=row();
-  TextView up=key(r,page==1?"ABC":caps?"⇪":"⇧",1.5f,shift,()->{
-   if(page==1)page=0;else {shift=!shift;caps=false;}render();
-  });
+  View up=page==1?key(r,"ABC",1.5f,false,()->{page=0;render();}):
+   icon(r,caps?R.drawable.caps:R.drawable.shift,caps?"Maiúsculas fixas":"Maiúsculas",1.5f,shift,
+    ()->{shift=!shift;caps=false;render();});
   up.setOnLongClickListener(v->{caps=shift=true;page=0;render();return true;});
   letters(r,page==1?"*=:;!?_":page==2?"'’-!?/@":"zxcvbnm");
-  TextView del=key(r,"⌫",1.5f,false,this::erase);
+  ImageButton del=icon(r,R.drawable.erase,"Apagar",1.5f,false,this::erase);
   del.setOnLongClickListener(v->{
    v.post(new Runnable(){public void run(){if(v.isPressed()&&v.isAttachedToWindow()){erase();v.postDelayed(this,75);}}});
    return true;

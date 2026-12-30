@@ -1,4 +1,4 @@
-# Dita 1.6
+# Dita 1.7
 
 Teclado Android 8+ escrito em Java. Abra a pasta Dita no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
 
@@ -24,3 +24,8 @@ O serviço de voz pode fornecer prévias enquanto você fala. Parar solicita a f
 
 ## 1.6
 Abra Dita ou ••• → Ajustes. Configure alto contraste, altura, tamanho de letra e arredondamento. Ajuste a distância para mover o cursor e ligue ou desligue o gesto, a vibração, os acentos por pressão e o duplo espaço. Reabra o teclado para ver as mudanças. Em paisagem, a altura é reduzida para preservar o campo de texto.
+
+## 1.7
+A barra superior reúne troca de teclado, menu de ferramentas, sugestões e microfone. O idioma ocupa o centro quando não há sugestões. O Enter permanece branco com texto escuro. Os espaços entre as teclas fazem parte da área de toque.
+
+Para conferir o visual no celular, alterne entre letras, números e acentos. Toque e segure Shift e verifique o traço sob a seta. Confira a tecla de apagar em retrato e paisagem, com o contraste ligado e desligado.
