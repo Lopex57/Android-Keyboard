@@ -3,10 +3,16 @@ package br.dita;
 // Coordinates use one letter width and one row height as units.
 final class Precision {
  static final String[] ROWS={"qwertyuiop","asdfghjklç","zxcvbnm"};
- static float x(char c){
+ static String middle(boolean dedicated){return dedicated?ROWS[1]:"asdfghjkl";}
+ static float center(int row,int j,boolean dedicated){
+  if(row==1&&!dedicated)return (j+.5f)*10/9-.5f;
+  return j+(row==2?1.5f:0);
+ }
+ static float width(char c,boolean dedicated){return !dedicated&&y(c)==1?10f/9:1f;}
+ static float x(char c,boolean dedicated){
   for(int i=0;i<3;i++){
    int j=ROWS[i].indexOf(c);
-   if(j>=0)return j+(i==2?1.5f:0);
+   if(j>=0)return center(i,j,dedicated);
   }
   return -1;
  }
@@ -40,16 +46,20 @@ final class Precision {
   return word.length()>start.length()&&word.startsWith(start)?bit(word.charAt(start.length())):0;
  }
  static char choose(char raw,float dx,float dy,float contactX,float contactY,int level,int mask){
+  return choose(raw,dx,dy,contactX,contactY,level,mask,true);
+ }
+ static char choose(char raw,float dx,float dy,float contactX,float contactY,int level,int mask,boolean dedicated){
   if(Math.max(Math.abs(dx),Math.abs(dy))<.31f)return raw;
-  float px=x(raw)+dx,py=y(raw)+dy,sx=spread(contactX),sy=spread(contactY);
+  float px=x(raw,dedicated)+dx*width(raw,dedicated),py=y(raw)+dy,sx=spread(contactX),sy=spread(contactY);
   double best=cost(dx,dy,sx,sy)-(level==0?.46:level==2?.03:.20);
   if((mask&bit(raw))!=0)best-=.72;
   char result=raw;
   for(int i=0;i<3;i++){
    if(Math.abs(i-py)>.85f)continue;
-   for(int j=0;j<ROWS[i].length();j++){
-    char c=ROWS[i].charAt(j);
-    float gap=px-j-(i==2?1.5f:0);
+   String line=i==1?middle(dedicated):ROWS[i];
+   for(int j=0;j<line.length();j++){
+    char c=line.charAt(j);
+    float gap=(px-center(i,j,dedicated))/width(c,dedicated);
     if(c==raw||Math.abs(gap)>.85f)continue;
     double score=cost(gap,py-i,sx,sy);
     if((mask&bit(c))!=0)score-=.72;
@@ -61,16 +71,22 @@ final class Precision {
  // A short-lived sample contains coordinates only. Persist aggregate offsets per half.
  static final class Sample {
   final float px,py;
-  final int col,row;
+  final float col,row;
+  final boolean dedicated;
   final long time;
   boolean deleted;
   Sample(char raw,float dx,float dy,char chosen,long time){
-   px=x(raw)+dx;py=y(raw)+dy;col=Math.round(2*x(chosen));row=y(chosen);this.time=time;
+   this(raw,dx,dy,chosen,time,true);
+  }
+  Sample(char raw,float dx,float dy,char chosen,long time,boolean dedicated){
+   this.dedicated=dedicated;
+   px=x(raw,dedicated)+dx*width(raw,dedicated);py=y(raw)+dy;
+   col=x(chosen,dedicated);row=y(chosen);this.time=time;
   }
   boolean replacement(char next,long now){
-   float tx=x(next),ty=y(next);
-   return deleted&&now>=time&&now-time<=1500&&(col!=2*tx||row!=ty)
-     &&Math.abs(col/2f-tx)<=1&&Math.abs(row-ty)<=1&&Math.hypot(px-tx,py-ty)<.85;
+   float tx=x(next,dedicated),ty=y(next);
+   return deleted&&now>=time&&now-time<=1500&&(col!=tx||row!=ty)
+     &&Math.abs(col-tx)<=1.112f&&Math.abs(row-ty)<=1&&Math.hypot(px-tx,py-ty)<.85;
   }
  }
  static float adapt(float old,float error){

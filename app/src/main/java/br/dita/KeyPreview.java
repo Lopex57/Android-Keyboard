@@ -46,6 +46,7 @@ final class KeyPreview extends View {
   int inset=Appearance.inset(device,owner.prefs().getInt("width",100),owner.dp(300));
   float width=400f*(1-2f*inset/device);
   boolean numbers=owner.prefs().getBoolean(Appearance.NUMBER_ROW,true);
+  boolean dedicated=owner.prefs().getBoolean("dedicated_c",false);
   int rows=numbers?6:5;
   float scale=Math.min(getWidth()/420f,getHeight()/Math.max(376f,rows*h+16f));
   c.save();c.translate(getWidth()/2f,getHeight()/2f);c.scale(scale,scale);
@@ -56,11 +57,12 @@ final class KeyPreview extends View {
    boolean digitRow=numbers&&index==1;
    float x=-width/2;
    String[] row=digitRow?digits:i==0?new String[]{"smile","Português (BR)","mic"}:lines[i-1];
-   for(int j=0;j<row.length;j++){
+   int count=i==2&&!dedicated?9:row.length;
+   for(int j=0;j<count;j++){
     String key=row[j];
     float weight=digitRow?1f:i==0?(j==0?1.5f:j==1?6.7f:1.8f):i==3&&(j==0||j==8)?1.5f:
       i==4?(j==0||j==4?Appearance.EDGE:j==2?Appearance.SPACE:1f):1f;
-    float w=weight*width/10,mid=x+w/2,y=top+h/2f;
+    float w=weight*width/(i==2?count:10),mid=x+w/2,y=top+h/2f;
     boolean space=key.equals("espaço");
     if(index!=0||j!=1){
      int color=key.equals("mic")?colors.accent:contrast?(colors.light?colors.normal:colors.utility):key.length()>1?colors.utility:colors.normal;

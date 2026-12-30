@@ -91,6 +91,11 @@ final class Typing {
   }
   return out;
  }
+ static int accentIndex(float x,float y,int keyWidth,int keyHeight,int left,int cell,int height,int count){
+  if(x>=0&&x<keyWidth&&y>=0&&y<keyHeight)return 0;
+  if(y<0||y>=keyHeight+height||x<left||x>=left+cell*count)return -1;
+  return (int)((x-left)/cell);
+ }
  static String accents(String key){
   String choices;
   switch(key.toLowerCase(Locale.ROOT)){
