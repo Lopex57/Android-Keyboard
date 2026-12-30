@@ -76,6 +76,22 @@ final class Typing {
   }
   return casing(w,replacement);
  }
+ static boolean learnable(String typed,Context current){
+  if(current==null||typed.length()<3||typed.length()>32||!typed.equals(current.word()))return false;
+  int start=current.left.length()-typed.length();
+  if(start>0&&!Character.isWhitespace(current.left.charAt(start-1)))return false;
+  for(int i=0;i<typed.length();i++)if(!Character.isLetter(typed.charAt(i)))return false;
+  return true;
+ }
+ static String learned(java.util.Map<String,?> counts){
+  java.util.List<String> words=new java.util.ArrayList<>();
+  for(String w:counts.keySet())if(counts.get(w) instanceof Integer&&(Integer)counts.get(w)>=2)words.add(w);
+  words.sort((a,b)->{
+   int order=Integer.compare((Integer)counts.get(b),(Integer)counts.get(a));
+   return order==0?a.compareTo(b):order;
+  });
+  return String.join(",",words);
+ }
  static java.util.Set<String> suggest(String w,String personal,Lexicon... dictionaries){
   java.util.Set<String> out=new java.util.LinkedHashSet<>();
   if(w.isEmpty())return out;

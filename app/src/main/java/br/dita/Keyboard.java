@@ -91,6 +91,27 @@ public class Keyboard extends InputMethodService {
    insert(result);return true;
   }finally{ic.endBatchEdit();}
  }
+ private String typed="",learnedWords="";
+ private boolean vocabularyEnabled(){return prefs().getBoolean("learn_words",false)&&canPersonalize();}
+ private android.content.SharedPreferences vocabulary(){return getSharedPreferences("vocabulary",0);}
+ private void loadPersonal(){
+  typed="";
+  learnedWords=vocabularyEnabled()?Typing.learned(vocabulary().getAll()):"";
+ }
+ private void remember(Typing.Context current){
+  if(!vocabularyEnabled()||!Typing.learnable(typed,current))return;
+  android.content.SharedPreferences data=vocabulary();
+  java.util.Map<String,?> counts=data.getAll();
+  String key=typed;
+  for(String w:counts.keySet())if(w.equalsIgnoreCase(typed)){key=w;break;}
+  android.content.SharedPreferences.Editor edit=data.edit();
+  if(counts.size()>=256&&!counts.containsKey(key)){
+   String least=java.util.Collections.min(counts.keySet(),(a,b)->Integer.compare((Integer)counts.get(a),(Integer)counts.get(b)));
+   edit.remove(least);
+  }
+  edit.putInt(key,Math.min(10000,data.getInt(key,0)+1)).apply();
+  learnedWords=Typing.learned(data.getAll());
+ }
  private Lexicon frequency,expanded;
  private boolean closed;
  public void onCreate(){
@@ -136,7 +157,7 @@ public class Keyboard extends InputMethodService {
   displayedWord=word;
   int count=0;
   if(!word.isEmpty()){
-   for(String suggestion:Typing.suggest(word,prefs().getString("words",""),frequency,expanded)){
+   for(String suggestion:Typing.suggest(word,prefs().getString("words","")+","+learnedWords,frequency,expanded)){
     TextView t=candidates[count++];
     t.setText(suggestion);t.setTextColor(colors.text);t.setEnabled(true);t.setVisibility(View.VISIBLE);
    }
@@ -341,6 +362,7 @@ public class Keyboard extends InputMethodService {
     if(!fixed.equals(word)&&replaceSuffix(ic,word.length(),fixed+" ")){lastSpace=now;return;}
    }
   }
+  remember(current);
   insert(" ");
   lastSpace=now;
  }
@@ -416,6 +438,7 @@ public class Keyboard extends InputMethodService {
   prose=!secret&&type==TYPE_CLASS_TEXT&&(variation==0||variation==TYPE_TEXT_VARIATION_SHORT_MESSAGE||
     variation==TYPE_TEXT_VARIATION_LONG_MESSAGE||variation==TYPE_TEXT_VARIATION_WEB_EDIT_TEXT)&&
     (e.inputType&TYPE_TEXT_FLAG_NO_SUGGESTIONS)==0;
+  loadPersonal();
   accents="";lastSpace=0;
   caps=false;
   shift=!secret&&e.initialSelStart==0&&(e.inputType&TYPE_TEXT_FLAG_CAP_SENTENCES)!=0;
@@ -423,6 +446,7 @@ public class Keyboard extends InputMethodService {
  }
  public void onStartInputView(EditorInfo e,boolean restarting){
   super.onStartInputView(e,restarting);
+  loadPersonal();
   pulse=null;
   if(box!=null)box.requestApplyInsets();
   panel=0;accents="";lastSpace=0;render();
@@ -438,8 +462,8 @@ public class Keyboard extends InputMethodService {
   super.onWindowShown();
   if(box!=null)box.requestApplyInsets();
  }
- public void onFinishInputView(boolean finishing){dismissHold();pendingTap=null;cancel();clearBar();super.onFinishInputView(finishing);}
- public void onFinishInput(){dismissHold();pendingTap=null;cancel();clearBar();super.onFinishInput();}
+ public void onFinishInputView(boolean finishing){typed=learnedWords="";dismissHold();pendingTap=null;cancel();clearBar();super.onFinishInputView(finishing);}
+ public void onFinishInput(){typed=learnedWords="";dismissHold();pendingTap=null;cancel();clearBar();super.onFinishInput();}
  public void onDestroy(){closed=true;dismissHold();cancel();clearBar();timer.removeCallbacksAndMessages(null);history.clear();super.onDestroy();}
  LinearLayout row(){
   LinearLayout r=new LinearLayout(this);
@@ -773,6 +797,7 @@ public class Keyboard extends InputMethodService {
   }
  }
  void erase(){
+  typed="";
   lastSpace=0;
   cancel();
   InputConnection ic=getCurrentInputConnection();
@@ -792,7 +817,9 @@ public class Keyboard extends InputMethodService {
   if(!accents.isEmpty()){accents="";render();}
   cancel();
   InputConnection ic=getCurrentInputConnection();
-  if(ic!=null)ic.commitText(s,1);
+  boolean committed=ic!=null&&ic.commitText(s,1);
+  if(committed&&s.length()==1&&Character.isLetter(s.charAt(0))&&typed.length()<32&&vocabularyEnabled())typed+=s;
+  else typed="";
   if(shift&&!caps||page==2){shift=caps;if(page==2)page=0;render();}
   else scheduleRefresh();
  }

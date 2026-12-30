@@ -125,7 +125,7 @@ public class Setup extends Activity {
   entry(R.drawable.swap,"Trocar teclado","",()->getSystemService(InputMethodManager.class).showInputMethodPicker());
   entry(R.drawable.keys,"Teclados do Android","",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
   entry(R.drawable.privacy,"Privacidade","",()->go("privacy"));
-  TextView version=text("Tylo 2.11  ·  Digite no seu ritmo.",13,muted);
+  TextView version=text("Tylo 2.12  ·  Digite no seu ritmo.",13,muted);
   version.setGravity(Gravity.CENTER);version.setPadding(0,dp(20),0,dp(8));root.addView(version);
  }
  void testField(){
@@ -212,6 +212,13 @@ public class Setup extends Activity {
   toggle("auto","Correção automática");
   toggle("suggest","Sugestões de palavras");
   toggle("period","Ponto com dois espaços");
+  section("Vocabulário local");
+  toggle("learn_words","Aprender palavras");
+  note("Ao ativar, o Tylo guarda até 256 palavras digitadas e suas contagens neste aparelho. Sugere cada palavra após duas ocorrências. Desativar interrompe o uso e preserva os dados.");
+  button("Apagar palavras aprendidas",false,()->{
+   getSharedPreferences("vocabulary",0).edit().clear().apply();
+   Toast.makeText(this,"Palavras aprendidas apagadas",Toast.LENGTH_SHORT).show();
+  });
   section("Precisão");
   entry(R.drawable.touch,"Precisão do toque","",()->go("precision"));
   section("Personalização");
@@ -222,7 +229,7 @@ public class Setup extends Activity {
  void privacy(){
   heading("Privacidade");
   section("Neste aparelho");
-  label("O Tylo não registra o que você digita. Dicionário, atalhos e figurinhas são salvos no aparelho.",15,colors.text).setPadding(0,dp(16),0,dp(16));
+  label("Se você ativar Aprender palavras, o Tylo salva palavras individuais e contagens locais. Apague-as em Digitação. Dicionário, atalhos e figurinhas são salvos no aparelho.",15,colors.text).setPadding(0,dp(16),0,dp(16));
   note("O histórico da área de transferência guarda apenas itens importados. Eles expiram após uma hora. Favoritos ficam até encerrar o serviço ou apagar.");
   section("Dicionários offline");
   try(java.io.BufferedReader reader=new java.io.BufferedReader(new java.io.InputStreamReader(getResources().openRawResource(R.raw.credits),"UTF-8"))){
@@ -242,7 +249,7 @@ public class Setup extends Activity {
  void toggle(String id,String text){
   Switch option=new Switch(this);
   option.setText(text);option.setTextSize(16);option.setMinHeight(dp(50));
-  option.setChecked(prefs().getBoolean(id,!id.equals("continuous")&&!id.equals("contrast")&&!id.equals("context_touch")&&!id.equals("dedicated_c")));
+  option.setChecked(prefs().getBoolean(id,!id.equals("continuous")&&!id.equals("contrast")&&!id.equals("context_touch")&&!id.equals("dedicated_c")&&!id.equals("learn_words")));
   option.setOnCheckedChangeListener((button,value)->{
    prefs().edit().putBoolean(id,value).apply();preview();
   });
