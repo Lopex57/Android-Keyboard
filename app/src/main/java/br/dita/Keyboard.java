@@ -91,7 +91,7 @@ public class Keyboard extends InputMethodService {
    insert(result);return true;
   }finally{ic.endBatchEdit();}
  }
- private Lexicon frequency;
+ private Lexicon frequency,expanded;
  private boolean closed;
  public void onCreate(){
   super.onCreate();
@@ -99,6 +99,8 @@ public class Keyboard extends InputMethodService {
    try{
     Lexicon loaded=new Lexicon(getResources().openRawResource(R.raw.frequency));
     timer.post(()->{if(!closed){frequency=loaded;refreshVocabulary();}});
+    Lexicon large=new Lexicon(getResources().openRawResource(R.raw.expanded));
+    timer.post(()->{if(!closed){expanded=large;refreshVocabulary();}});
    }catch(java.io.IOException ignored){/* Keep the built-in fallback. */}
   },"TyloWords").start();
  }
@@ -134,7 +136,7 @@ public class Keyboard extends InputMethodService {
   displayedWord=word;
   int count=0;
   if(!word.isEmpty()){
-   for(String suggestion:Typing.suggest(word,prefs().getString("words",""),frequency)){
+   for(String suggestion:Typing.suggest(word,prefs().getString("words",""),frequency,expanded)){
     TextView t=candidates[count++];
     t.setText(suggestion);t.setTextColor(colors.text);t.setEnabled(true);t.setVisibility(View.VISIBLE);
    }

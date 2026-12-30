@@ -1,4 +1,4 @@
-# Tylo 2.10
+# Tylo 2.11
 
 Teclado Android 8+ escrito em Java. Abra a pasta do projeto no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
 
@@ -127,3 +127,6 @@ Segure uma letra e deslize horizontalmente pela própria fileira. Solte para ins
 
 ## 2.10 · Vocabulário offline
 A lista FrequencyWords pt_br de 50 mil entradas produz 49.990 termos após filtragem. O índice fica no APK e é carregado fora da thread de digitação. Para regenerar, rode python3 tools/vocabulary.py frequency. Veja os créditos em Privacidade e app/src/main/res/raw/credits.txt.
+
+## 2.11 · Vocabulário ampliado
+O índice complementar de 316.670 termos de Python Pro Brasil entra após os resultados da base de frequência. Regere com python3 tools/vocabulary.py expanded. Os índices têm palavras em comum. A licença MPL 2.0 está em app/src/main/res/raw/mpl.txt.

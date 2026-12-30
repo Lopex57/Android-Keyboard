@@ -2,6 +2,7 @@
 import gzip, hashlib, pathlib, re, sys, unicodedata, urllib.request
 from collections import defaultdict
 sources = {
+    'expanded': ('pythonprobr/palavras/master/palavras.txt', 'd38e1731873a97ad7d9ba5b3f2f568fe48a08e49'),
     'frequency': ('hermitdave/FrequencyWords/master/content/2016/pt_br/pt_br_50k.txt', '4b3182102648546ba86ac931a1d24acc60fc285e'),
 }
 def fold(word):
