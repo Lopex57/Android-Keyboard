@@ -1,11 +1,20 @@
 package br.dita;
 class Checks {
  public static void main(String[] args)throws Exception{
+  assert Typing.learnable("Azure",new Typing.Context("usar Azure",""));
+  assert !Typing.learnable("Azure",new Typing.Context("user@Azure",""));
+  assert !Typing.learnable("abc",new Typing.Context("abc","d"));
+  assert !Typing.learnable("abc",null);
+  assert !Typing.learnable("abc123",new Typing.Context("abc123",""));
+  java.util.Map<String,Integer> counts=new java.util.HashMap<>();
+  counts.put("Azure",4);counts.put("Azul",2);counts.put("Azuis",1);
+  assert Typing.learned(counts).equals("Azure,Azul");
   Lexicon freq=new Lexicon(new java.io.FileInputStream("app/src/main/res/raw/frequency.gz"));
   Lexicon expanded=new Lexicon(new java.io.FileInputStream("app/src/main/res/raw/expanded.gz"));
   assert Typing.suggest("fotossint","",freq,expanded).contains("fotossíntese");
   assert Typing.suggest("paralelepip","",freq,expanded).contains("paralelepípedo");
   assert Typing.suggest("tra","",freq,expanded).equals(Typing.suggest("tra","",freq));
+  assert Typing.suggest("Az",Typing.learned(counts),freq).iterator().next().equals("Azure");
   assert Typing.suggest("computad","",freq).contains("computador");
   assert Typing.suggest("tra","",freq).size()==3;
   assert Typing.suggest("nao","",freq).iterator().next().equals("não");
