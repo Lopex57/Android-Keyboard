@@ -464,7 +464,7 @@ public class Keyboard extends InputMethodService {
  void render(){
   if(box==null)return;
   applyAppearance();
-  int speed=TouchSpeed.clamp(prefs().getInt(TouchSpeed.KEY,TouchSpeed.DEFAULT));
+  int speed=TouchSpeed.mode(prefs().getBoolean(TouchSpeed.CUSTOM,false),prefs().getInt(TouchSpeed.KEY,TouchSpeed.DEFAULT));
   if(!enabled("buzz"))pulse=null;
   else if(pulse==null||pulse.level!=speed)pulse=new TouchPulse(this,speed);
   clearBar();

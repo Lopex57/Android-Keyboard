@@ -57,7 +57,11 @@ class Checks {
   assert StickerRules.asset(StickerRules.ids(""),"tray.png")==null;
   assert StickerRules.matches("Coração","coracao");
   assert !StickerRules.matches("Festa","gato");
-  assert TouchSpeed.duration(TouchSpeed.DEFAULT)==9;
+  assert TouchSpeed.duration(TouchSpeed.DEFAULT)==22;
+  for(int n=0;n<=TouchSpeed.max();n++){
+   assert TouchSpeed.mode(false,n)==TouchSpeed.SYSTEM;
+   assert TouchSpeed.mode(true,n)==n;
+  }
   assert TouchSpeed.duration(-10)==32;
   assert TouchSpeed.duration(10)==5;
   for(int n=0;n<=TouchSpeed.max();n++){

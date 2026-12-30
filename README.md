@@ -1,4 +1,4 @@
-# Dita 1.15
+# Dita 1.16
 
 Teclado Android 8+ escrito em Java. Abra a pasta Dita no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
 
@@ -61,3 +61,6 @@ Em Dita → Gestos, ative Vibrar ao tocar. O seletor oferece pulsos de 32, 22, 1
 O app usa a permissão VIBRATE para solicitar o pulso no início do toque. A duração percebida depende do motor e dos ajustes do Android. O controle não muda a taxa de atualização da tela nem o tempo de inserção das letras.
 
 No aparelho, compare os extremos, desative e reative a vibração, reabra o teclado e confira a seleção. Teste espaço, movimento do cursor e acentos por pressão longa.
+
+## 1.16 · Compatibilidade da vibração
+O modo padrão volta a usar a resposta tátil nativa do teclado. A opção Vibrar ao tocar continua respeitando sua escolha. Em Gestos, use Testar vibração. Se o Android não responder, confira a vibração de toque e do teclado no sistema. Ative Personalizar duração para usar os cinco tempos da versão 1.15. O valor anterior é preservado e o primeiro ajuste manual usa 22 ms quando não há escolha salva. O aplicativo não consegue verificar fisicamente o movimento do motor.
