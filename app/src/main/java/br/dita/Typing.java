@@ -18,6 +18,10 @@ final class Typing {
   return (Character.isLetterOrDigit(last)||".!?,:;".indexOf(last)>=0)&&
     Character.isLetterOrDigit(result.charAt(0))?" "+result:result;
  }
+ static int height(int requested,boolean landscape){
+  int bounded=Math.max(44,Math.min(64,requested));
+  return landscape?Math.max(34,Math.min(44,bounded-14)):bounded;
+ }
  static String word(String prefix){
   int i=prefix.length();
   while(i>0&&Character.isLetter(prefix.charAt(i-1)))i--;

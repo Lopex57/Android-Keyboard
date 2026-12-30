@@ -18,6 +18,10 @@ class Checks {
   assert Typing.join("!","Oi").equals(" Oi");
   assert Typing.join(" ","Olá").equals("Olá");
   assert Typing.join("a",",").equals(",");
+  assert Typing.height(52,true)==38;
+  assert Typing.height(100,false)==64;
+  assert Typing.height(0,false)==44;
+  assert Typing.height(64,true)==44;
   System.out.println("OK");
  }
 }
