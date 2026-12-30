@@ -22,9 +22,28 @@ final class Precision {
   return .5*(dx*dx/(sx*sx)+dy*dy/(sy*sy));
  }
  static char choose(char raw,float dx,float dy,float contactX,float contactY,int level){
+  return choose(raw,dx,dy,contactX,contactY,level,0);
+ }
+ static int bit(char c){
+  return c=='ç'?1<<26:c>='a'&&c<='z'?1<<(c-'a'):0;
+ }
+ static int nextLetters(String prefix,String personal){
+  if(prefix.length()<2||prefix.length()>32)return 0;
+  String start=prefix.toLowerCase(java.util.Locale.ROOT);
+  int mask=0;
+  for(String word:Typing.COMMON)mask|=continuation(start,word);
+  if(!personal.isEmpty())for(String word:personal.toLowerCase(java.util.Locale.ROOT).split("[,\\s]+"))
+   mask|=continuation(start,word);
+  return mask;
+ }
+ static int continuation(String start,String word){
+  return word.length()>start.length()&&word.startsWith(start)?bit(word.charAt(start.length())):0;
+ }
+ static char choose(char raw,float dx,float dy,float contactX,float contactY,int level,int mask){
   if(Math.max(Math.abs(dx),Math.abs(dy))<.31f)return raw;
   float px=x(raw)+dx,py=y(raw)+dy,sx=spread(contactX),sy=spread(contactY);
   double best=cost(dx,dy,sx,sy)-(level==0?.46:level==2?.03:.20);
+  if((mask&bit(raw))!=0)best-=.72;
   char result=raw;
   for(int i=0;i<3;i++){
    if(Math.abs(i-py)>.85f)continue;
@@ -33,6 +52,7 @@ final class Precision {
     float gap=px-j-(i==2?1.5f:0);
     if(c==raw||Math.abs(gap)>.85f)continue;
     double score=cost(gap,py-i,sx,sy);
+    if((mask&bit(c))!=0)score-=.72;
     if(score<best){best=score;result=c;}
    }
   }

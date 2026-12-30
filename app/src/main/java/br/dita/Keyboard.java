@@ -94,8 +94,13 @@ public class Keyboard extends InputMethodService {
  private final TextView[] candidates=new TextView[3];
  private String displayedWord="";
  private final Runnable pendingRefresh=this::refresh;
+ int nextMask;
+ boolean contextual(){
+  return prose&&!secret&&page==0&&panel==0&&enabled("precise")&&prefs().getBoolean("context_touch",false);
+ }
  void scheduleRefresh(){
-  if(suggestions==null||!prose||secret||!enabled("suggest"))return;
+  nextMask=0;
+  if(suggestions==null||!prose||secret||(!enabled("suggest")&&!contextual()))return;
   timer.removeCallbacks(pendingRefresh);
   timer.postDelayed(pendingRefresh,32);
  }
@@ -131,7 +136,8 @@ public class Keyboard extends InputMethodService {
   if(suggestions==null||!isInputViewShown()||!prose||secret)return;
   Typing.Context current=context();
   String word=current==null?"":current.word();
-  if(!word.equals(displayedWord))showSuggestions(word);
+  nextMask=contextual()?Precision.nextLetters(word,prefs().getString("words","")):0;
+  if(enabled("suggest")&&!word.equals(displayedWord))showSuggestions(word);
  }
  public void onUpdateSelection(int a,int b,int c,int d,int e,int f){
   super.onUpdateSelection(a,b,c,d,e,f);
@@ -402,6 +408,7 @@ public class Keyboard extends InputMethodService {
   panel=0;accents="";lastSpace=0;render();
  }
  void clearBar(){
+  nextMask=0;
   timer.removeCallbacks(pendingRefresh);
   displayedWord="";
   suggestions=null;
@@ -539,7 +546,7 @@ public class Keyboard extends InputMethodService {
      }
     }
     boolean correcting=adaptive&&pendingTap!=null&&pendingTap.deleted&&android.os.SystemClock.uptimeMillis()-pendingTap.time<=1500;
-    char chosen=correcting?raw:Precision.choose(raw,dx-offsetX,dy-offsetY,cx,cy,prefs().getInt("sensitivity",1));
+    char chosen=correcting?raw:Precision.choose(raw,dx-offsetX,dy-offsetY,cx,cy,prefs().getInt("sensitivity",1),nextMask);
     if(correcting)learn(chosen);
     insert(String.valueOf(Character.isUpperCase(literal.charAt(0))?Character.toUpperCase(chosen):chosen));
     if(adaptive)pendingTap=new Precision.Sample(raw,dx,dy,chosen,android.os.SystemClock.uptimeMillis());
