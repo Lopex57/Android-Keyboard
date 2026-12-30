@@ -1,4 +1,4 @@
-# Dita 1.20
+# Dita 1.21
 
 Teclado Android 8+ escrito em Java. Abra a pasta Dita no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
 
@@ -80,3 +80,10 @@ O Dita oferece a troca de teclado somente nas configurações do aplicativo. A b
 Use as abas inferiores para alternar sem mudar a posição do botão ABC. A busca local fica no topo. Em Figurinhas, use Gerenciar para editar sua coleção e + para importar imagens. Para favoritar, segure uma figurinha. Quando há itens, Todas, Recentes e Favoritas filtram a grade. Limpar busca e Ver todas restauram a lista.
 
 Teste no celular em tema claro e escuro, no tamanho mínimo e no padrão. Verifique a coleção vazia e com itens, as buscas sem resultados, a rolagem das grades e o retorno às letras.
+
+## 1.21 · Ajustes
+A tela inicial mostra o estado do Dita, um campo de teste e os grupos Teclado, Biblioteca e Sistema. A opção de ativação aparece quando o teclado está desabilitado. Trocar teclado continua em Sistema.
+
+Em Aparência, a prévia reflete tema, altura, largura, fonte, contraste e arredondamento. Em telas altas ela permanece visível ao rolar os controles. As alterações são automáticas, exceto no dicionário e nos atalhos, que têm um botão Salvar. O campo de teste não salva o texto.
+
+Para conferir no aparelho, alterne o tema e volte à tela inicial, ajuste o tamanho, teste a vibração e a voz, edite um atalho e verifique as preferências após reabrir o app.
