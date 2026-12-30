@@ -2,6 +2,8 @@ package br.dita;
 
 final class Appearance {
  static final int ONYX=0xff0b0b0e,FROST=0xffffffff,GLASS=0xfff2f2f7,SLATE=0xff1c1c1e;
+ static final String NUMBER_ROW="number_row", DIGITS="1234567890";
+ static boolean extraNumbers(int page,boolean enabled){return page==0&&enabled;}
  final boolean light;
  final int background, normal, utility, text, muted, accent, onAccent, pressed, activePressed, outline;
  Appearance(String mode,boolean night){

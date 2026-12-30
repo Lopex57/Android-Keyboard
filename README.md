@@ -1,4 +1,4 @@
-# Tylo 2.3
+# Tylo 2.4
 
 Teclado Android 8+ escrito em Java. Abra a pasta do projeto no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
 
@@ -105,3 +105,7 @@ Em Minhas figurinhas, toque em + ou abra uma figurinha e escolha Cortar e redime
 ## 2.3 · Identidade visual
 
 O símbolo e a assinatura minúscula são vetores próprios baseados na prancha Tylo Keyboard. O ícone adaptativo usa fundo claro em degradê, com camada monocromática para ícones temáticos no Android 13+. O launcher determina a máscara. A interface combina Onyx Black (#0B0B0E), Frost White (#FFFFFF), Glass (#F2F2F7) e Slate (#1C1C1E). A tipografia de interface usa pesos e espaçamentos da família sans-serif do Android como aproximação da amostra Tylo Sans. A geometria da marca independe da fonte instalada.
+
+## 2.4 · Linha numérica
+
+A fileira de 1 a 0 aparece por padrão acima do QWERTY, inclusive após atualizar. Para ocultá-la, desligue Linha numérica em Aparência → Teclas. A escolha fica salva e a prévia acompanha a alteração. A página ?123 continua com seus números.
