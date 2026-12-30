@@ -1,6 +1,32 @@
 package br.dita;
 class Checks {
  public static void main(String[] args){
+  String[] variants={"áàâã","éêè","íì","óôõò","úüù","ç","ñ"};
+  for(int i=0;i<variants.length;i++){
+   String key="aeioucn".substring(i,i+1);
+   assert Typing.accents(key).equals(variants[i]);
+   assert Typing.accents(key.toUpperCase(java.util.Locale.ROOT)).equals(variants[i].toUpperCase(java.util.Locale.ROOT));
+   for(int j=0;j<variants[i].length();j++){
+    assert Typing.accentIndex(25+j*50,74,40,52,0,50,52,variants[i].length())==j;
+   }
+  }
+  for(int i=0;i<50;i++)assert Precision.choose('l',i*.01f,0,1,1,2,Precision.bit('ç'),false)!='ç';
+  assert Precision.middle(false).equals("asdfghjkl")&&Precision.middle(true).endsWith("ç");
+  assert Precision.x('g',false)==4.5f;
+  for(boolean full:new boolean[]{true,false}){
+   String line=Precision.middle(full);
+   for(char letter:line.toCharArray()){
+    assert Precision.choose(letter,0,0,1,1,1,0,full)==letter;
+    assert Precision.choose(letter,.49f,0,1,1,1,0,full)==letter;
+   }
+   assert Precision.choose('s',-.59f,0,1,1,1,0,full)=='a';
+  }
+  assert Typing.accents("c").equals("ç")&&Typing.accents("C").equals("Ç");
+  assert Typing.accents("a").equals("áàâã");
+  assert Typing.accentIndex(19,21,40,52,-9,58,52,1)==0;
+  assert Typing.accentIndex(160,72,40,52,0,50,52,4)==3;
+  assert Typing.accentIndex(202,72,40,52,0,50,52,4)==-1;
+  assert Typing.accentIndex(20,-1,40,52,0,50,52,4)==-1;
   for(String row:Precision.ROWS)for(char c:row.toCharArray())assert Precision.choose(c,0,0,1,1,2)==c;
   assert Precision.choose('a',.49f+Precision.motion(.21f),0,1,1,1)=='s';
   assert Precision.choose('a',.49f,0,1,1,1)=='a';

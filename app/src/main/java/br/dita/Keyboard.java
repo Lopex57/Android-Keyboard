@@ -210,11 +210,14 @@ public class Keyboard extends InputMethodService {
    field.setText(stickerQuery);
    key(r,"Limpar",2,false,()->{stickerQuery="";field.setText("");});
    key(r,"Buscar",2,true,()->{searching=false;stickerQuery=stickerQuery.trim();render();});
-   for(String line:new String[]{"qwertyuiop","asdfghjklç","zxcvbnm"}){
+   for(String line:new String[]{"qwertyuiop",Precision.middle(dedicated),"zxcvbnm"}){
     LinearLayout lineRow=row();
-    for(char c:line.toCharArray())key(lineRow,String.valueOf(c),1,false,()->{
-     if(stickerQuery.length()<48){stickerQuery+=c;field.setText(stickerQuery);}
-    });
+    for(char c:line.toCharArray()){
+     String literal=String.valueOf(c);
+     AccentAction append=value->{if(stickerQuery.length()<48){stickerQuery+=value;field.setText(stickerQuery);}};
+     TextView letter=key(lineRow,literal,1,false,()->append.commit(literal));
+     bindAccents(letter,literal,feedback,append);
+    }
    }
    r=row();
    key(r,"Cancelar",2,false,()->{searching=false;stickerQuery=original;render();});
@@ -364,6 +367,7 @@ public class Keyboard extends InputMethodService {
  int dp(int x){return Math.round(x*getResources().getDisplayMetrics().density);}
  public boolean onEvaluateFullscreenMode(){return false;}
  public View onCreateInputView(){
+  dismissHold();
   box=new LinearLayout(this){
    protected void onLayout(boolean changed,int left,int top,int right,int bottom){
     super.onLayout(changed,left,top,right,bottom);
@@ -418,9 +422,9 @@ public class Keyboard extends InputMethodService {
   super.onWindowShown();
   if(box!=null)box.requestApplyInsets();
  }
- public void onFinishInputView(boolean finishing){pendingTap=null;cancel();clearBar();super.onFinishInputView(finishing);}
- public void onFinishInput(){pendingTap=null;cancel();clearBar();super.onFinishInput();}
- public void onDestroy(){cancel();clearBar();timer.removeCallbacksAndMessages(null);history.clear();super.onDestroy();}
+ public void onFinishInputView(boolean finishing){dismissHold();pendingTap=null;cancel();clearBar();super.onFinishInputView(finishing);}
+ public void onFinishInput(){dismissHold();pendingTap=null;cancel();clearBar();super.onFinishInput();}
+ public void onDestroy(){dismissHold();cancel();clearBar();timer.removeCallbacksAndMessages(null);history.clear();super.onDestroy();}
  LinearLayout row(){
   LinearLayout r=new LinearLayout(this);
   box.addView(r,-1,dp(rowHeight));
@@ -494,8 +498,9 @@ public class Keyboard extends InputMethodService {
   EditorInfo info=getCurrentInputEditorInfo();
   return prose&&!secret&&info!=null&&(info.imeOptions&EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING)==0;
  }
+ boolean dedicated;
  String region(char key){
-  return (getResources().getConfiguration().orientation==2?"wide":"tall")+(Precision.x(key)<4.5f?"L":"R");
+  return (getResources().getConfiguration().orientation==2?"wide":"tall")+(Precision.x(key,dedicated)<4.5f?"L":"R");
  }
  void learn(char replacement){
   Precision.Sample s=pendingTap;
@@ -503,11 +508,11 @@ public class Keyboard extends InputMethodService {
   String part=region(replacement);
   android.content.SharedPreferences model=getSharedPreferences("touch_offsets",0);
   model.edit().putInt(part,Math.min(50,model.getInt(part,0)+1))
-    .putFloat(part+"x",Precision.adapt(model.getFloat(part+"x",0),s.px-Precision.x(replacement)))
+    .putFloat(part+"x",Precision.adapt(model.getFloat(part+"x",0),(s.px-Precision.x(replacement,dedicated))/Precision.width(replacement,dedicated)))
     .putFloat(part+"y",Precision.adapt(model.getFloat(part+"y",0),s.py-Precision.y(replacement))).apply();
  }
  // Keep native click, cancellation, long press and accessibility handling.
- void preciseKey(TextView letter,char raw,String literal){
+ View.OnTouchListener preciseKey(TextView letter,char raw,String literal){
   class Tap implements View.OnTouchListener,View.OnClickListener {
    float dx,dy,cx,cy;
    boolean finger,ready;
@@ -546,26 +551,120 @@ public class Keyboard extends InputMethodService {
      }
     }
     boolean correcting=adaptive&&pendingTap!=null&&pendingTap.deleted&&android.os.SystemClock.uptimeMillis()-pendingTap.time<=1500;
-    char chosen=correcting?raw:Precision.choose(raw,dx-offsetX,dy-offsetY,cx,cy,prefs().getInt("sensitivity",1),nextMask);
+    char chosen=correcting?raw:Precision.choose(raw,dx-offsetX,dy-offsetY,cx,cy,prefs().getInt("sensitivity",1),nextMask,dedicated);
     if(correcting)learn(chosen);
     insert(String.valueOf(Character.isUpperCase(literal.charAt(0))?Character.toUpperCase(chosen):chosen));
-    if(adaptive)pendingTap=new Precision.Sample(raw,dx,dy,chosen,android.os.SystemClock.uptimeMillis());
+    if(adaptive)pendingTap=new Precision.Sample(raw,dx,dy,chosen,android.os.SystemClock.uptimeMillis(),dedicated);
    }
   }
-  Tap tap=new Tap();letter.setOnTouchListener(tap);letter.setOnClickListener(tap);
+  Tap tap=new Tap();letter.setOnTouchListener(tap);letter.setOnClickListener(tap);return tap;
+ }
+ interface AccentAction {void commit(String value);}
+ AccentHold currentHold;
+ void dismissHold(){if(currentHold!=null)currentHold.close();}
+ void bindAccents(TextView key,String literal,View.OnTouchListener normal,AccentAction action){
+  String options=Typing.accents(literal);
+  if(!enabled("hold")||options.isEmpty())return;
+  key.setOnTouchListener(new AccentHold(key,options,normal,action));
+ }
+ // Overlay stays inside the IME. The original key owns the entire pointer stream.
+ final class AccentHold implements View.OnTouchListener,Runnable {
+  final TextView key;
+  final String options;
+  final View.OnTouchListener normal;
+  final AccentAction action;
+  LinearLayout strip;
+  int cell,left,height,selected=-1;
+  boolean consumed;
+  AccentHold(TextView key,String options,View.OnTouchListener normal,AccentAction action){
+   this.key=key;this.options=options;this.normal=normal;this.action=action;
+  }
+  public void run(){
+   if(currentHold!=this||!key.isAttachedToWindow()||!key.isPressed())return;
+   consumed=true;
+   key.cancelLongPress();
+   LinearLayout parent=(LinearLayout)key.getParent();
+   int x=parent.getLeft()+key.getLeft(),y=parent.getTop()+key.getBottom();
+   int n=options.length();
+   cell=Math.min(dp(n==1?58:50),(box.getWidth()-dp(8))/n);
+   height=Math.min(dp(56),box.getHeight()-y);
+   int width=cell*n;
+   int start=Math.max(dp(4),Math.min(x+(key.getWidth()-cell)/2,box.getWidth()-width-dp(4)));
+   left=start-x;
+   strip=new LinearLayout(Keyboard.this);
+   strip.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+   GradientDrawable bg=rounded(colors.light?Appearance.FROST:0xff414145,16);
+   bg.setStroke(dp(1),colors.light?0xffcbccd2:0xff606065);
+   strip.setBackground(bg);
+   strip.setPadding(0,0,0,0);
+   for(int i=0;i<n;i++){
+    TextView item=new TextView(Keyboard.this);
+    item.setGravity(Gravity.CENTER);item.setText(String.valueOf(options.charAt(i)));
+    item.setTypeface(TyloStyle.MEDIUM);item.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,23);
+    item.setIncludeFontPadding(false);item.setTextColor(colors.text);
+    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(cell-dp(8),-1);
+    lp.setMargins(dp(4),dp(4),dp(4),dp(4));strip.addView(item,lp);
+   }
+   strip.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
+     View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.EXACTLY));
+   strip.layout(start,y,start+width,y+height);
+   box.getOverlay().add(strip);select(0);
+  }
+  void select(int index){
+   if(selected==index)return;
+   selected=index;
+   for(int i=0;i<options.length();i++){
+    TextView t=(TextView)strip.getChildAt(i);
+    t.setTextColor(i==index?colors.onAccent:colors.text);
+    t.setBackground(i==index?rounded(colors.accent,12):null);
+   }
+   if(index>=0&&pulse!=null&&enabled("accent_buzz"))pulse.play(key);
+  }
+  void close(){
+   timer.removeCallbacks(this);
+   if(strip!=null){box.getOverlay().remove(strip);strip=null;key.setPressed(false);}
+   selected=-1;
+   if(currentHold==this)currentHold=null;
+  }
+  public boolean onTouch(View v,MotionEvent e){
+   int event=e.getActionMasked();
+   if(event==MotionEvent.ACTION_DOWN){
+    dismissHold();consumed=false;currentHold=this;
+    timer.postDelayed(this,prefs().getInt("accent_ms",300));
+   }
+   if(consumed){
+    if(strip!=null&&(event==MotionEvent.ACTION_MOVE||event==MotionEvent.ACTION_UP))
+     select(Typing.accentIndex(e.getX(),e.getY(),key.getWidth(),key.getHeight(),left,cell,height,options.length()));
+    if(event==MotionEvent.ACTION_UP||event==MotionEvent.ACTION_CANCEL){
+     int result=selected;
+     close();
+     MotionEvent cancelEvent=MotionEvent.obtain(e);
+     cancelEvent.setAction(MotionEvent.ACTION_CANCEL);
+     normal.onTouch(v,cancelEvent);v.onTouchEvent(cancelEvent);cancelEvent.recycle();
+     if(event==MotionEvent.ACTION_UP&&result>=0)action.commit(String.valueOf(options.charAt(result)));
+    }
+    return true;
+   }
+   if(event==MotionEvent.ACTION_CANCEL||event==MotionEvent.ACTION_UP)close();
+   return normal.onTouch(v,e);
+  }
  }
  void letters(LinearLayout r,String line){
   for(char c:line.toCharArray()){
    String s=String.valueOf(shift&&page!=1?Character.toUpperCase(c):c);
    TextView letter=key(r,s,1,false,()->insert(s));
-   if(page==0&&panel==0&&!secret&&Precision.y(c)>=0&&enabled("precise"))preciseKey(letter,c,s);
+   View.OnTouchListener normal=feedback;
+   if(page==0&&panel==0&&!secret&&Precision.y(c)>=0&&enabled("precise"))normal=preciseKey(letter,c,s);
+   bindAccents(letter,s,normal,this::insert);
    String variants=Typing.accents(s);
-   if(enabled("hold")&&!variants.isEmpty())letter.setOnLongClickListener(v->{
+   if(enabled("hold")&&!variants.isEmpty()&&getSystemService(android.view.accessibility.AccessibilityManager.class).isTouchExplorationEnabled())letter.setOnLongClickListener(v->{
     cancel();accents=variants;render();return true;
    });
   }
  }
  void render(){
+  dismissHold();
+  dedicated=prefs().getBoolean("dedicated_c",false);
   if(box==null)return;
   applyAppearance();
   int speed=TouchSpeed.mode(prefs().getBoolean(TouchSpeed.CUSTOM,false),prefs().getInt(TouchSpeed.KEY,TouchSpeed.DEFAULT));
@@ -602,7 +701,7 @@ public class Keyboard extends InputMethodService {
   }
   if(Appearance.extraNumbers(page,enabled(Appearance.NUMBER_ROW)))letters(row(),Appearance.DIGITS);
   letters(row(),page==1?Appearance.DIGITS:page==2?"áàâãéêíóôõ":"qwertyuiop");
-  letters(row(),page==1?"@#$%&-+()/":page==2?"úüçñèìòù":"asdfghjklç");
+  letters(row(),page==1?"@#$%&-+()/":page==2?"úüçñèìòù":Precision.middle(dedicated));
   r=row();
   View up=page==1?key(r,"áê",1.5f,false,()->{page=2;render();}):
    icon(r,caps?R.drawable.caps:R.drawable.shift,caps?"Maiúsculas fixas":"Maiúsculas",1.5f,shift,

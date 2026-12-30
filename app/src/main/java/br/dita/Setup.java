@@ -125,7 +125,7 @@ public class Setup extends Activity {
   entry(R.drawable.swap,"Trocar teclado","",()->getSystemService(InputMethodManager.class).showInputMethodPicker());
   entry(R.drawable.keys,"Teclados do Android","",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
   entry(R.drawable.privacy,"Privacidade","",()->go("privacy"));
-  TextView version=text("Tylo 2.7  ·  Digite no seu ritmo.",13,muted);
+  TextView version=text("Tylo 2.8  ·  Digite no seu ritmo.",13,muted);
   version.setGravity(Gravity.CENTER);version.setPadding(0,dp(20),0,dp(8));root.addView(version);
  }
  void testField(){
@@ -182,6 +182,10 @@ public class Setup extends Activity {
   note("Quanto menor a distância, mais rápido o cursor se move.");
   section("Pressão longa");
   toggle("hold","Acentos ao segurar");
+  slider("accent_ms","Tempo de ativação",150,600,300);
+  toggle("accent_buzz","Vibrar ao selecionar");
+  toggle("dedicated_c","Exibir tecla Ç dedicada");
+  note("Segure C e solte para escrever ç. Nas vogais, deslize até o acento e solte. Arraste para fora para cancelar.");
   testField();
  }
  void precision(){
@@ -232,7 +236,7 @@ public class Setup extends Activity {
  void toggle(String id,String text){
   Switch option=new Switch(this);
   option.setText(text);option.setTextSize(16);option.setMinHeight(dp(50));
-  option.setChecked(prefs().getBoolean(id,!id.equals("continuous")&&!id.equals("contrast")&&!id.equals("context_touch")));
+  option.setChecked(prefs().getBoolean(id,!id.equals("continuous")&&!id.equals("contrast")&&!id.equals("context_touch")&&!id.equals("dedicated_c")));
   option.setOnCheckedChangeListener((button,value)->{
    prefs().edit().putBoolean(id,value).apply();preview();
   });
@@ -315,6 +319,7 @@ public class Setup extends Activity {
   if(current.equals("system"))note("Acompanha o tema do Android.");
  }
  String caption(String id,int n){
+  if(id.equals("accent_ms"))return n+" ms";
   if(id.equals("sensitivity"))return new String[]{"Baixa","Equilibrada","Alta"}[n];
   if(id.equals("height"))return Math.round(n*100f/52)+"%";
   return n+(id.equals("width")?"%":" dp");
