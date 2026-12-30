@@ -1,4 +1,4 @@
-# Tylo 2.1
+# Tylo 2.2
 
 Teclado Android 8+ escrito em Java. Abra a pasta do projeto no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
 
@@ -97,3 +97,7 @@ Em Toque e gestos, ative Vibrar ao tocar e Personalizar intensidade. Deslize ent
 ## 2.1 · Minhas figurinhas
 
 Use + para criar figurinhas da galeria. Confira o recorte antes de salvar. Toque na figurinha para editar e confirme as alterações em Salvar. Cancelar descarta alterações de nome e favorito. A busca filtra a aba atual. A seleção para o WhatsApp permanece ao alternar entre Todas e Favoritas. Em Pacotes, toque num pacote para revisar as imagens, reenviar ou excluir.
+
+## 2.2 · Cortar e redimensionar
+
+Em Minhas figurinhas, toque em + ou abra uma figurinha e escolha Cortar e redimensionar. Arraste os cantos, mova a área de corte ou ajuste o zoom com dois dedos. O controle de tamanho ajusta a imagem de 20% a 100% dentro do arquivo de 512 × 512. Restaurar desfaz os ajustes. Em lote, o mesmo recorte proporcional vale para todas as imagens. Ao editar uma figurinha salva, Salvar cópia mantém o original e os pacotes intactos.

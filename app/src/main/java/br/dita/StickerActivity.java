@@ -238,14 +238,72 @@ public class StickerActivity extends Activity {
  void confirm(String message,Runnable remove){
   Panel p=new Panel("Excluir do Tylo?");p.note(message);p.button("Excluir",false,true,remove);p.show();
  }
+ interface ApplyCrop {void apply(StickerCrop value);}
+ void cropPanel(Bitmap source,int mode,StickerCrop initial,boolean copy,ApplyCrop apply){
+  Panel p=new Panel("Cortar e redimensionar");
+  StickerCrop crop=new StickerCrop(initial);
+  View result=new View(this){
+   protected void onDraw(android.graphics.Canvas c){
+    float scale=Math.min(getWidth(),getHeight())/512f;
+    c.save();c.translate((getWidth()-512*scale)/2,(getHeight()-512*scale)/2);
+    c.scale(scale,scale);Stickers.render(c,source,mode,crop);c.restore();
+   }
+  };
+  result.setBackground(shape(colors.light?0xffdadbe0:0xff36363a,14));
+  result.setContentDescription("Prévia da figurinha");
+  CropView area=new CropView(this,source,crop,result::invalidate);
+  area.setBackground(shape(0xff242426,18));
+  p.body.addView(area,-1,dp(244));
+  p.note("Arraste os cantos para cortar, mova a seleção ou use dois dedos para ajustar o zoom.");
+  LinearLayout tools=layout(false);add(p.body,tools,12);
+  tools.addView(result,dp(104),dp(104));
+  LinearLayout controls=layout(true);controls.setPadding(dp(12),0,0,0);tools.addView(controls,flex());
+  TextView size=text("Tamanho · "+crop.size+"%",15,colors.text);add(controls,size,0);
+  SeekBar bar=new SeekBar(this);bar.setMax(80);bar.setProgress(crop.size-20);
+  bar.setProgressTintList(ColorStateList.valueOf(colors.text));
+  bar.setThumbTintList(ColorStateList.valueOf(colors.text));
+  bar.setContentDescription("Tamanho da figurinha em porcentagem");
+  controls.addView(bar,-1,dp(48));
+  bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+   public void onStartTrackingTouch(SeekBar b){}
+   public void onStopTrackingTouch(SeekBar b){}
+   public void onProgressChanged(SeekBar b,int value,boolean user){
+    crop.size=value+20;size.setText("Tamanho · "+crop.size+"%");result.invalidate();
+   }
+  });
+  add(controls,action("Restaurar",false,()->{
+   crop.left=crop.top=0;crop.right=crop.bottom=1;bar.setProgress(80);area.update();
+  }),0);
+  if(copy)p.note("A original e os pacotes ficam como estão. A cópia usa o nome informado.");
+  p.button(copy?"Salvar cópia":"Aplicar",true,false,()->apply.apply(crop));
+  p.show();
+ }
  void edit(String id){
   Panel p=new Panel("Editar figurinha");
   ImageView image=new ImageView(this);p.picture(image);
+  EditText input=field("Nome da figurinha",store.name(id));
+  TextView resize=action("Cortar e redimensionar",false,()->{});
+  resize.setEnabled(false);resize.setAlpha(.5f);add(p.body,resize,10);add(p.body,input,12);
   Stickers.worker.execute(()->{
    Bitmap bitmap=android.graphics.BitmapFactory.decodeFile(new java.io.File(store.dir,id+".webp").getPath());
-   runOnUiThread(()->{if(p.dialog.isShowing())image.setImageBitmap(bitmap);});
+   runOnUiThread(()->{
+    if(!p.dialog.isShowing())return;
+    if(bitmap==null){notice("Não consegui abrir a figurinha.");return;}
+    image.setImageBitmap(bitmap);resize.setEnabled(true);resize.setAlpha(1);
+    // Remove the transparent safety margin before applying it again on export.
+    Bitmap source=bitmap.getWidth()==512&&bitmap.getHeight()==512?Bitmap.createBitmap(bitmap,16,16,480,480):bitmap;
+    resize.setOnClickListener(v->cropPanel(source,0,new StickerCrop(),true,crop->{
+     String name=input.getText().toString().trim();
+     p.dialog.dismiss();
+     Stickers.worker.execute(()->{
+      try{
+       store.save(Stickers.draw(source,0,crop),name.isEmpty()?store.name(id):name);
+       runOnUiThread(()->{if(alive()){showTab(0);notice("Cópia salva em Todas.");}});
+      }catch(java.io.IOException e){runOnUiThread(()->{if(alive())notice("Não foi possível salvar a cópia.");});}
+     });
+    }));
+   });
   });
-  EditText input=field("Nome da figurinha",store.name(id));add(p.body,input,12);
   boolean[] starred={store.star(id)};
   TextView favorite=action("",false,()->{});
   String[] options={"☆  Favoritar","★  Remover das favoritas"};
@@ -292,27 +350,31 @@ public class StickerActivity extends Activity {
  }
  void preview(List<Uri> sources,Bitmap first){
   Panel p=new Panel(sources.size()==1?"Criar figurinha":"Criar "+sources.size()+" figurinhas");
-  ImageView sample=new ImageView(this);p.picture(sample);sample.setImageBitmap(Stickers.draw(first,0));
+  ImageView sample=new ImageView(this);p.picture(sample);StickerCrop[] crop={new StickerCrop()};
+  sample.setImageBitmap(Stickers.draw(first,0,crop[0]));
   int[] mode={0};
   add(p.body,segments(new String[]{"Inteira","Quadrada","Circular"},0,i->{
-   mode[0]=i;sample.setImageBitmap(Stickers.draw(first,i));
+   mode[0]=i;sample.setImageBitmap(Stickers.draw(first,i,crop[0]));
   }),14);
+  add(p.body,action("Cortar e redimensionar",false,()->cropPanel(first,mode[0],crop[0],false,value->{
+   crop[0]=value;sample.setImageBitmap(Stickers.draw(first,mode[0],value));
+  })),10);
   EditText label=field("Nome para busca","");add(p.body,label,12);
-  p.note((sources.size()>1?"O formato vale para todas as imagens. ":"")+"Animações serão salvas como imagens estáticas.");
+  p.note((sources.size()>1?"O corte, o tamanho e o formato serão aplicados a todas as imagens. ":"")+"Animações serão salvas como imagens estáticas.");
   p.button("Salvar",true,false,()->{
    String name=label.getText().toString().trim();
-   importImages(sources,first,mode[0],name.isEmpty()?"Figurinha":name);
+   importImages(sources,first,mode[0],crop[0],name.isEmpty()?"Figurinha":name);
   });
   p.show();
  }
- void importImages(List<Uri> sources,Bitmap first,int mode,String name){
+ void importImages(List<Uri> sources,Bitmap first,int mode,StickerCrop crop,String name){
   notice("Preparando figurinhas…");
   Stickers.worker.execute(()->{
    int ok=0;
    for(int i=0;i<sources.size();i++){
     try{
      Bitmap src=i==0?first:Stickers.read(getContentResolver(),sources.get(i));
-     store.save(Stickers.draw(src,mode),name+(sources.size()==1?"":" "+(i+1)));ok++;
+     store.save(Stickers.draw(src,mode,crop),name+(sources.size()==1?"":" "+(i+1)));ok++;
     }catch(Exception ignored){}
    }
    String message=ok+" de "+sources.size()+" salvas no Tylo";

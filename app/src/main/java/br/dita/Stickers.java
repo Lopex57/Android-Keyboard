@@ -98,16 +98,24 @@ final class Stickers {
   }catch(IOException|RuntimeException ignored){}
   return b;
  }
- static Bitmap draw(Bitmap src,int mode){
+ static Bitmap draw(Bitmap src,int mode,StickerCrop crop){
   Bitmap output=Bitmap.createBitmap(512,512,Bitmap.Config.ARGB_8888);
-  Canvas canvas=new Canvas(output);
-  float scale=480f/(mode==0?Math.max(src.getWidth(),src.getHeight()):Math.min(src.getWidth(),src.getHeight()));
-  float w=src.getWidth()*scale/2,h=src.getHeight()*scale/2;
-  if(mode==2){
-   Path circle=new Path();circle.addCircle(256,256,240,Path.Direction.CW);canvas.clipPath(circle);
-  }else canvas.clipRect(16,16,496,496);
-  canvas.drawBitmap(src,null,new RectF(256-w,256-h,256+w,256+h),new Paint(Paint.FILTER_BITMAP_FLAG));
+  render(new Canvas(output),src,mode,crop);
   return output;
+ }
+ static void render(Canvas canvas,Bitmap src,int mode,StickerCrop crop){
+  int width=src.getWidth(),height=src.getHeight();
+  int x=Math.min(width-1,crop.pixel(crop.left,width)),y=Math.min(height-1,crop.pixel(crop.top,height));
+  Rect region=new Rect(x,y,Math.max(x+1,crop.pixel(crop.right,width)),Math.max(y+1,crop.pixel(crop.bottom,height)));
+  float r=crop.edge()/2f;
+  float scale=2*r/(mode==0?Math.max(region.width(),region.height()):Math.min(region.width(),region.height()));
+  float w=region.width()*scale/2,h=region.height()*scale/2;
+  canvas.save();
+  if(mode==2){
+   Path circle=new Path();circle.addCircle(256,256,r,Path.Direction.CW);canvas.clipPath(circle);
+  }else canvas.clipRect(256-r,256-r,256+r,256+r);
+  canvas.drawBitmap(src,region,new RectF(256-w,256-h,256+w,256+h),new Paint(Paint.FILTER_BITMAP_FLAG));
+  canvas.restore();
  }
  @SuppressWarnings("deprecation")
  void save(Bitmap bitmap,String label)throws IOException{
