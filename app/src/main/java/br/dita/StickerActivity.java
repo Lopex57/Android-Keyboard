@@ -84,7 +84,7 @@ public class StickerActivity extends Activity {
     String name=input.getText().toString().trim();
     if(!name.isEmpty())store.data.edit().putString("label."+id,name).apply();refresh();
    }).setNeutralButton(store.star(id)?"Desfavoritar":"Favoritar",(d,i)->{store.toggle(id);refresh();})
-   .setNegativeButton("Excluir",(d,i)->new AlertDialog.Builder(this).setMessage("Excluir do Dita?")
+   .setNegativeButton("Excluir",(d,i)->new AlertDialog.Builder(this).setMessage("Excluir do Tylo?")
      .setPositiveButton("Excluir",(a,b)->{if(!store.remove(id))notice("Remova primeiro o pacote que usa esta figurinha.");
       else{selected.remove(id);refresh();}}).setNegativeButton("Cancelar",null).show()).show();
  }
@@ -144,17 +144,17 @@ public class StickerActivity extends Activity {
      store.save(Stickers.draw(src,mode),name+(sources.size()==1?"":" "+(i+1)));ok++;
     }catch(Exception ignored){}
    }
-   String message=ok+" de "+sources.size()+" salvas no Dita";
+   String message=ok+" de "+sources.size()+" salvas no Tylo";
    runOnUiThread(()->{if(alive()){notice(message);search.setText("");refresh();}});
   });
  }
  void createPack(){
-  EditText input=field("Nome do pacote","Dita "+(store.list("packs").size()+1));
+  EditText input=field("Nome do pacote","Tylo "+(store.list("packs").size()+1));
   new AlertDialog.Builder(this).setTitle("Adicionar pacote").setView(input)
     .setMessage("O WhatsApp terá acesso às "+selected.size()+" figurinhas selecionadas. Confirme a inclusão no WhatsApp.")
     .setPositiveButton("Continuar",(d,i)->{
      String name=input.getText().toString().trim();
-     String pack=store.publish(name.isEmpty()?"Dita":name,selected);
+     String pack=store.publish(name.isEmpty()?"Tylo":name,selected);
      if(pack==null){notice("Confira a seleção e o limite de 10 pacotes.");return;}
      selected.clear();refresh();sendPack(pack);
     }).setNegativeButton("Cancelar",null).show();
@@ -167,7 +167,7 @@ public class StickerActivity extends Activity {
    try{startActivityForResult(intent.setPackage(app),8);return;}
    catch(ActivityNotFoundException|SecurityException ignored){}
   }
-  notice("WhatsApp compatível não encontrado. O pacote ficou salvo no Dita.");
+  notice("WhatsApp compatível não encontrado. O pacote ficou salvo no Tylo.");
  }
  void packs(){
   List<String> ids=store.list("packs");
@@ -176,9 +176,9 @@ public class StickerActivity extends Activity {
   for(int i=0;i<ids.size();i++)names[i]=store.title(ids.get(i));
   new AlertDialog.Builder(this).setTitle("Meus pacotes").setItems(names,(d,i)->{
    String id=ids.get(i);
-   new AlertDialog.Builder(this).setTitle(names[i]).setMessage("Excluir interrompe o acesso ao pacote no Dita. Gerencie cópias já adicionadas também no WhatsApp.")
+   new AlertDialog.Builder(this).setTitle(names[i]).setMessage("Excluir interrompe o acesso ao pacote no Tylo. Gerencie cópias já adicionadas também no WhatsApp.")
     .setPositiveButton("Adicionar",(a,b)->sendPack(id)).setNegativeButton("Cancelar",null)
-    .setNeutralButton("Excluir do Dita",(a,b)->store.unpublish(id)).show();
+    .setNeutralButton("Excluir do Tylo",(a,b)->store.unpublish(id)).show();
   }).show();
  }
 }

@@ -1,10 +1,10 @@
-# Dita 1.21
+# Tylo 2.0
 
-Teclado Android 8+ escrito em Java. Abra a pasta Dita no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
+Teclado Android 8+ escrito em Java. Abra a pasta do projeto no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
 
 ## Teste manual
 
-Abra Dita, permita o microfone, habilite o teclado e selecione Dita. No campo de teste, pressione Enter e confirme que o cursor passa para a linha seguinte. Depois, escreva palavras usando áê para acentos e ?123 para números. Segure a seta para fixar maiúsculas. Toque em Ditar, fale e aguarde a inserção. Confira se Cancelar descarta a fala e se o botão de ditado desaparece em um campo de senha identificado pelo Android.
+Abra Tylo, permita o microfone, habilite o teclado e selecione Tylo. No campo de teste, pressione Enter e confirme que o cursor passa para a linha seguinte. Depois, escreva palavras usando áê para acentos e ?123 para números. Segure a seta para fixar maiúsculas. Toque em Ditar, fale e aguarde a inserção. Confira se Cancelar descarta a fala e se o botão de ditado desaparece em um campo de senha identificado pelo Android.
 
 O teclado não registra automaticamente o que você digita. O serviço de voz do sistema pode usar a internet. Sem serviço compatível, a digitação manual permanece disponível.
 
@@ -14,7 +14,7 @@ Segure uma vogal, C ou N e escolha o acento na faixa superior. Arraste o espaço
 Para executar os testes locais com JDK 17 ou superior, rode `sh tests/run.sh` na raiz.
 
 ## 1.3
-Sugestões locais por prefixo e correção de erros frequentes ao tocar em espaço. A lista inicial é pequena. Adicione palavras no Dita e toque em Salvar. O teclado não aprende automaticamente. Desative cada função separadamente.
+Sugestões locais por prefixo e correção de erros frequentes ao tocar em espaço. A lista inicial é pequena. Adicione palavras no Tylo e toque em Salvar. O teclado não aprende automaticamente. Desative cada função separadamente.
 
 ## 1.4
 Segure a vírgula para emojis, atalhos e área de transferência. Importe manualmente até dez textos. Eles ficam na memória do serviço por uma hora. A estrela preserva um item até encerrar o serviço ou apagá-lo. Não importe senhas. Em Ajustes, salve um atalho por linha como /oi=Olá. Digite /oi e espaço ou selecione o atalho no painel.
@@ -23,7 +23,7 @@ Segure a vírgula para emojis, atalhos e área de transferência. Importe manual
 O serviço de voz pode fornecer prévias enquanto você fala. Parar solicita a frase final. Cancelar descarta a frase atual e mantém as anteriores. O modo contínuo é optativo e reinicia o reconhecimento após cada resultado, com uma pequena pausa. Erros, silêncio prolongado ou saída do campo encerram o ditado. A disponibilidade das prévias depende do serviço de voz.
 
 ## 1.6
-Abra Dita ou segure a vírgula e toque em Ajustes. Configure alto contraste, altura, tamanho de letra e arredondamento. Ajuste a distância para mover o cursor e ligue ou desligue o gesto, a vibração, os acentos por pressão e o duplo espaço. Reabra o teclado para ver as mudanças. Em paisagem, a altura é reduzida para preservar o campo de texto.
+Abra Tylo ou segure a vírgula e toque em Ajustes. Configure alto contraste, altura, tamanho de letra e arredondamento. Ajuste a distância para mover o cursor e ligue ou desligue o gesto, a vibração, os acentos por pressão e o duplo espaço. Reabra o teclado para ver as mudanças. Em paisagem, a altura é reduzida para preservar o campo de texto.
 
 ## 1.7
 A barra superior reúne troca de teclado, menu de ferramentas, sugestões e microfone. O idioma ocupa o centro quando não há sugestões. O Enter permanece branco com texto escuro. Os espaços entre as teclas fazem parte da área de toque.
@@ -37,26 +37,26 @@ O botão de ditado usa fundo branco e microfone escuro, inclusive com alto contr
 O microfone branco ficou mais largo e retangular. A tecla cinza de retorno mostra uma seta ou a ação do campo, como Buscar e Enviar. Em texto multilinha a seta insere uma quebra de linha.
 
 ## 1.12
-Em Dita → Aparência, escolha Sistema, Claro ou Escuro. Sistema acompanha o Android. A configuração inicial é Escuro. O microfone usa a cor inversa do fundo. A prévia mostra uma fileira de letras.
+Em Tylo → Aparência, escolha Sistema, Claro ou Escuro. Sistema acompanha o Android. A configuração inicial é Escuro. O microfone usa a cor inversa do fundo. A prévia mostra uma fileira de letras.
 
 Ajuste altura e largura separadamente. O teclado permanece centralizado e limita a redução em telas pequenas. Em paisagem a altura é adaptada. Restaurar tamanho padrão recupera as dimensões originais sem alterar tema, letras ou gestos. Reabra o teclado para aplicar. Verifique também sugestões, ditado e painéis nos dois temas.
 
 ## 1.13 · Figurinhas
-No teclado, segure a vírgula e toque em Figurinhas. Toque em Criar, escolha até 30 imagens e confira a primeira na prévia. O nome e o formato (inteira, quadrada ou circular) serão aplicados a todas. O Dita cria arquivos WebP estáticos de 512 × 512 com margem transparente e até 100.000 bytes. Não remove o fundo da foto. Uma animação importada vira imagem fixa.
+No teclado, segure a vírgula e toque em Figurinhas. Toque em Criar, escolha até 30 imagens e confira a primeira na prévia. O nome e o formato (inteira, quadrada ou circular) serão aplicados a todas. O Tylo cria arquivos WebP estáticos de 512 × 512 com margem transparente e até 100.000 bytes. Não remove o fundo da foto. Uma animação importada vira imagem fixa.
 
 - Toque para inserir uma figurinha em um campo que aceite WebP. Dependendo do aplicativo, o toque pode enviar imediatamente, abrir uma prévia ou inserir uma imagem comum. O histórico registra inserções aceitas pelo editor, sem confirmação de entrega.
-- Segure para favoritar. A busca usa os nomes da coleção do Dita. Não consulta o catálogo do WhatsApp ou GIPHY.
-- Abra Pacotes ou Dita → Minhas figurinhas. Segure uma imagem para editar seu nome ou excluir. Selecione de 3 a 30 imagens e toque em Adicionar ao WhatsApp. Nomeie o pacote e confirme no WhatsApp. O máximo é dez pacotes.
-- Os arquivos ficam no armazenamento privado do Dita. A partir de Continuar, o provedor de pacotes permite ao WhatsApp consultar os pacotes criados, inclusive se você cancelar a confirmação. Para retirar o acesso, exclua o pacote em Meus pacotes do WhatsApp. Isso não apaga cópias previamente compartilhadas. A inserção individual compartilha apenas a imagem escolhida por URI.
+- Segure para favoritar. A busca usa os nomes da coleção do Tylo. Não consulta o catálogo do WhatsApp ou GIPHY.
+- Abra Pacotes ou Tylo → Minhas figurinhas. Segure uma imagem para editar seu nome ou excluir. Selecione de 3 a 30 imagens e toque em Adicionar ao WhatsApp. Nomeie o pacote e confirme no WhatsApp. O máximo é dez pacotes.
+- Os arquivos ficam no armazenamento privado do Tylo. A partir de Continuar, o provedor de pacotes permite ao WhatsApp consultar os pacotes criados, inclusive se você cancelar a confirmação. Para retirar o acesso, exclua o pacote em Meus pacotes do WhatsApp. Isso não apaga cópias previamente compartilhadas. A inserção individual compartilha apenas a imagem escolhida por URI.
 - Teste no aparelho com três fotos em retrato e paisagem, uma imagem transparente, busca, favoritas, remoção e importação do pacote. Confira o teclado em um campo de senha e em um campo sem suporte a imagens.
 
 Referências: https://github.com/WhatsApp/stickers/tree/main/Android e https://developer.android.com/develop/ui/views/touch-and-input/image-keyboard
 
 ## 1.14
-A barra superior exibe o idioma ou as sugestões e o microfone. Segure a vírgula para acessar as ferramentas fora de campos de senha. Para trocar de teclado, abra o aplicativo Dita e toque em Trocar teclado. Toques rápidos mantêm as funções originais.
+A barra superior exibe o idioma ou as sugestões e o microfone. Segure a vírgula para acessar as ferramentas fora de campos de senha. Para trocar de teclado, abra o aplicativo Tylo e toque em Trocar teclado. Toques rápidos mantêm as funções originais.
 
 ## 1.15 · Velocidade tátil
-Em Dita → Gestos, ative Vibrar ao tocar. O seletor oferece pulsos de 32, 22, 14, 9 ou 5 ms. O padrão é Rápida (9 ms). Deslize para a direita para encurtar o pulso e toque em Testar vibração para repetir. A escolha é salva neste aparelho.
+Em Tylo → Toque e gestos, ative Vibrar ao tocar. O seletor oferece pulsos de 32, 22, 14, 9 ou 5 ms. O padrão é a resposta do sistema. Deslize para a direita para encurtar o pulso e toque em Testar vibração para repetir. A escolha é salva neste aparelho.
 
 O app usa a permissão VIBRATE para solicitar o pulso no início do toque. A duração percebida depende do motor e dos ajustes do Android. O controle não muda a taxa de atualização da tela nem o tempo de inserção das letras.
 
@@ -66,7 +66,7 @@ No aparelho, compare os extremos, desative e reative a vibração, reabra o tecl
 O modo padrão volta a usar a resposta tátil nativa do teclado. A opção Vibrar ao tocar continua respeitando sua escolha. Em Gestos, use Testar vibração. Se o Android não responder, confira a vibração de toque e do teclado no sistema. Ative Personalizar duração para usar os cinco tempos da versão 1.15. O valor anterior é preservado e o primeiro ajuste manual usa 22 ms quando não há escolha salva. O aplicativo não consegue verificar fisicamente o movimento do motor.
 
 ## 1.17 · Fileira inferior e navegação
-A barra de espaço ocupa 47% da última linha. Segure a vogal ou use ?123 → áê para abrir os acentos. A tecla ?123 não abre mais o seletor de teclados. O seletor está no app Dita → Trocar teclado.
+A barra de espaço ocupa 47% da última linha. Segure a vogal ou use ?123 → áê para abrir os acentos. A tecla ?123 não abre mais o seletor de teclados. O seletor está no app Tylo → Trocar teclado.
 
 A área de entrada respeita o espaço ocupado pela navegação. O Android gerencia os controles de navegação do sistema. Confira em retrato e paisagem com navegação por gestos e por botões.
 
@@ -74,7 +74,7 @@ A área de entrada respeita o espaço ocupado pela navegação. O Android gerenc
 Toque na carinha no canto superior esquerdo para abrir o painel. Escolha a aba de emojis ou o adesivo de canto dobrado. A lupa pesquisa localmente na aba atual. Digite o termo e toque em Buscar. Gerenciar abre a coleção de figurinhas. ABC volta às letras. Segurar a vírgula continua dando acesso às ferramentas. O painel fica oculto em campos de senha.
 
 ## 1.19
-O Dita oferece a troca de teclado somente nas configurações do aplicativo. A barra de digitação e os painéis não incluem botão ou atalho de troca. A barra de navegação do Android pode exibir um seletor próprio.
+O Tylo oferece a troca de teclado somente nas configurações do aplicativo. A barra de digitação e os painéis não incluem botão ou atalho de troca. A barra de navegação do Android pode exibir um seletor próprio.
 
 ## 1.20 · Painéis de emojis e figurinhas
 Use as abas inferiores para alternar sem mudar a posição do botão ABC. A busca local fica no topo. Em Figurinhas, use Gerenciar para editar sua coleção e + para importar imagens. Para favoritar, segure uma figurinha. Quando há itens, Todas, Recentes e Favoritas filtram a grade. Limpar busca e Ver todas restauram a lista.
@@ -82,8 +82,14 @@ Use as abas inferiores para alternar sem mudar a posição do botão ABC. A busc
 Teste no celular em tema claro e escuro, no tamanho mínimo e no padrão. Verifique a coleção vazia e com itens, as buscas sem resultados, a rolagem das grades e o retorno às letras.
 
 ## 1.21 · Ajustes
-A tela inicial mostra o estado do Dita, um campo de teste e os grupos Teclado, Biblioteca e Sistema. A opção de ativação aparece quando o teclado está desabilitado. Trocar teclado continua em Sistema.
+A tela inicial mostra o estado do Tylo, um campo de teste e os grupos Teclado, Biblioteca e Sistema. A opção de ativação aparece quando o teclado está desabilitado. Trocar teclado continua em Sistema.
 
 Em Aparência, a prévia reflete tema, altura, largura, fonte, contraste e arredondamento. Em telas altas ela permanece visível ao rolar os controles. As alterações são automáticas, exceto no dicionário e nos atalhos, que têm um botão Salvar. O campo de teste não salva o texto.
 
 Para conferir no aparelho, alterne o tema e volte à tela inicial, ajuste o tamanho, teste a vibração e a voz, edite um atalho e verifique as preferências após reabrir o app.
+
+## Tylo 2.0 · Digite no seu ritmo.
+
+O Dita agora se chama Tylo. O pacote br.dita, os dados locais e as preferências foram mantidos. Atualize sem desinstalar a versão anterior.
+
+Em Toque e gestos, ative Vibrar ao tocar e Personalizar intensidade. Deslize entre Muito fraca e Muito forte para sentir cada nível ou use Testar vibração. A duração é configurada separadamente. Ao personalizar só a intensidade, o pulso usa 22 ms. Sem controle de amplitude, a duração varia de 50% a 150% do tempo escolhido. Desative as duas personalizações para voltar à resposta do Android.

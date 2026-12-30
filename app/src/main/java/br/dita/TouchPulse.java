@@ -15,12 +15,17 @@ final class TouchPulse {
  private final boolean legacyEnabled;
  private final AudioAttributes legacyTouch;
  private final VibrationEffect effect;
- final int level;
+ final int level,strength;
+ static boolean supportsStrength(Context context){
+  Vibrator motor=context.getSystemService(Vibrator.class);
+  return motor!=null&&motor.hasAmplitudeControl();
+ }
 
  @SuppressWarnings("deprecation")
- TouchPulse(Context context,int level){
+ TouchPulse(Context context,int level,int strength){
+  this.strength=strength;
   this.level=TouchSpeed.mode(level!=TouchSpeed.SYSTEM,level);
-  if(this.level==TouchSpeed.SYSTEM){
+  if(this.level==TouchSpeed.SYSTEM&&strength==TouchSpeed.SYSTEM){
    vibrator=null;legacyEnabled=true;legacyTouch=null;effect=null;
    return;
   }
@@ -29,7 +34,9 @@ final class TouchPulse {
     Settings.System.HAPTIC_FEEDBACK_ENABLED,1)!=0;
   legacyTouch=new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
-  effect=VibrationEffect.createOneShot(TouchSpeed.duration(this.level),VibrationEffect.DEFAULT_AMPLITUDE);
+  boolean supported=vibrator!=null&&vibrator.hasAmplitudeControl();
+  effect=VibrationEffect.createOneShot(TouchSpeed.pulseMillis(this.level,strength,supported),
+    TouchSpeed.amplitude(strength,supported));
  }
  // Keep Android 13 types out of the legacy class initialization path.
  private static class Modern {
@@ -40,9 +47,9 @@ final class TouchPulse {
  @SuppressWarnings("deprecation")
  boolean play(View key){
   if(!legacyEnabled||!key.isHapticFeedbackEnabled())return false;
-  if(level==TouchSpeed.SYSTEM)return key.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+  if(effect==null)return key.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
   try{
-   if(vibrator!=null){
+   if(vibrator!=null&&vibrator.hasVibrator()){
     if(Build.VERSION.SDK_INT>=33)Modern.play(vibrator,effect);
     else vibrator.vibrate(effect,legacyTouch);
     return true;

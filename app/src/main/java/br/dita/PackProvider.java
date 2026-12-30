@@ -17,7 +17,7 @@ public class PackProvider extends ContentProvider {
     "android_play_store_link","ios_app_download_link","sticker_pack_publisher_email","sticker_pack_publisher_website",
     "sticker_pack_privacy_policy_website","sticker_pack_license_agreement_website","image_data_version","whatsapp_will_not_cache_stickers","animated_sticker_pack"});
    for(String id:store.list("packs"))if(path.size()==1||id.equals(path.get(1)))
-    rows.addRow(new Object[]{id,store.title(id),"Dita","tray.png","","","","","","","1",0,0});
+    rows.addRow(new Object[]{id,store.title(id),"Tylo","tray.png","","","","","","","1",0,0});
    return rows;
   }
   if(path.size()!=2||!path.get(0).equals("stickers")||!StickerRules.valid(path.get(1)))return null;

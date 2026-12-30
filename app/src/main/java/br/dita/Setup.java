@@ -96,8 +96,8 @@ public class Setup extends Activity {
   root.addView(bar,-1,-2);
  }
  void home(){
-  heading("Dita");
-  activation=button("Ativar o Dita",true,()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
+  heading("tylo");
+  activation=button("Ativar o Tylo",true,()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
   EditText test=new EditText(this);
   test.setHint("Teste o teclado aqui");test.setHintTextColor(muted);test.setTextColor(colors.text);test.setTextSize(16);
   test.setBackground(shape(colors.normal,18));test.setSingleLine();test.setSaveEnabled(false);
@@ -119,7 +119,7 @@ public class Setup extends Activity {
   entry(R.drawable.swap,"Trocar teclado","",()->getSystemService(InputMethodManager.class).showInputMethodPicker());
   entry(R.drawable.keys,"Teclados do Android","",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
   entry(R.drawable.privacy,"Privacidade","",()->go("privacy"));
-  TextView version=text("Dita 1.21  ·  Português do Brasil",13,muted);
+  TextView version=text("Tylo 2.0  ·  Digite no seu ritmo.",13,muted);
   version.setGravity(Gravity.CENTER);version.setPadding(0,dp(20),0,dp(8));root.addView(version);
  }
  void testField(){
@@ -191,7 +191,7 @@ public class Setup extends Activity {
  void privacy(){
   heading("Privacidade");
   section("Neste aparelho");
-  label("O Dita não registra o que você digita. Dicionário, atalhos e figurinhas são salvos no aparelho.",15,colors.text).setPadding(0,dp(16),0,dp(16));
+  label("O Tylo não registra o que você digita. Dicionário, atalhos e figurinhas são salvos no aparelho.",15,colors.text).setPadding(0,dp(16),0,dp(16));
   note("O histórico da área de transferência guarda apenas itens importados. Eles expiram após uma hora. Favoritos ficam até encerrar o serviço ou apagar.");
   section("Compartilhamento");
   label("O serviço de ditado pode enviar áudio para processamento online. O WhatsApp pode consultar os pacotes de figurinhas que você criar para ele.",15,colors.text).setPadding(0,dp(16),0,dp(16));
@@ -291,63 +291,84 @@ public class Setup extends Activity {
   if(id.equals("height"))return Math.round(n*100f/52)+"%";
   return n+(id.equals("width")?"%":" dp");
  }
+ Switch pulseSwitch(String title,String key){
+  Switch toggle=new Switch(this);
+  toggle.setText(title);toggle.setTextSize(16);toggle.setMinHeight(dp(48));
+  toggle.setChecked(prefs().getBoolean(key,false));toggle.setHapticFeedbackEnabled(false);
+  style(toggle);box.addView(toggle);return toggle;
+ }
+ SeekBar pulseBar(int max,int value){
+  SeekBar bar=new SeekBar(this);
+  bar.setProgressTintList(ColorStateList.valueOf(colors.text));
+  bar.setThumbTintList(ColorStateList.valueOf(colors.text));
+  bar.setMax(max);bar.setProgress(value);bar.setHapticFeedbackEnabled(false);
+  box.addView(bar,-1,dp(48));return bar;
+ }
  void touchSettings(){
   Switch vibration=new Switch(this);
   vibration.setText("Vibrar ao tocar");vibration.setTextSize(16);vibration.setMinHeight(dp(50));
   vibration.setChecked(prefs().getBoolean("buzz",true));
   style(vibration);box.addView(vibration);
-  Switch custom=new Switch(this);
-  custom.setText("Personalizar duração");custom.setTextSize(16);custom.setMinHeight(dp(48));
-  custom.setChecked(prefs().getBoolean(TouchSpeed.CUSTOM,false));style(custom);box.addView(custom);
+  boolean supported=TouchPulse.supportsStrength(this);
+  Switch manual=pulseSwitch("Personalizar intensidade",TouchSpeed.CUSTOM_STRENGTH);
+  int initial=TouchSpeed.strength(true,prefs().getInt(TouchSpeed.STRENGTH,TouchSpeed.MEDIUM));
+  TextView force=label(TouchSpeed.strengthLabel(initial),15,muted);
+  SeekBar intensity=pulseBar(TouchSpeed.strengthMax(),initial);
+  Switch custom=pulseSwitch("Personalizar duração",TouchSpeed.CUSTOM);
   int current=TouchSpeed.clamp(prefs().getInt(TouchSpeed.KEY,TouchSpeed.DEFAULT));
-  LinearLayout controls=new LinearLayout(this);
-  controls.setOrientation(LinearLayout.VERTICAL);
-  TextView caption=label("Velocidade tátil",16,colors.text);
-  TextView level=new TextView(this);
-  level.setTextSize(15);level.setTextColor(colors.muted);level.setText(TouchSpeed.label(current));
-  controls.addView(level);
-  SeekBar slider=new SeekBar(this);
-  slider.setProgressTintList(ColorStateList.valueOf(colors.text));slider.setThumbTintList(ColorStateList.valueOf(colors.text));
-  slider.setMax(TouchSpeed.max());slider.setProgress(current);
-  slider.setContentDescription("Velocidade tátil · "+TouchSpeed.label(current));
-  slider.setHapticFeedbackEnabled(false);
-  controls.addView(slider,-1,dp(44));
-  box.addView(controls);
-  TextView hint=label("",14,colors.muted);
-  box=root;
-  TextView test=button("Testar vibração",false,()->{
-   if(!vibration.isChecked())return;
-   int mode=TouchSpeed.mode(custom.isChecked(),slider.getProgress());
-   boolean requested=new TouchPulse(this,mode).play(vibration);
-   if(!requested)hint.setText("O Android não ativou a vibração. Confira a resposta tátil nas configurações de som e vibração do aparelho.");
-   else if(custom.isChecked())hint.setText("Se não sentir o pulso, mova o controle para a esquerda ou desative Personalizar duração.");
-   else hint.setText("Se não sentir o toque, confira a vibração do teclado no Android ou teste uma duração de 32 ms.");
-  });
+  TextView level=label("Velocidade tátil · "+TouchSpeed.label(current),15,muted);
+  SeekBar slider=pulseBar(TouchSpeed.max(),current);
+  TextView hint=label("",14,muted);
   hint.setPadding(0,dp(10),0,dp(12));
-  slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+  box=root;
+  Runnable update=()->{
+   boolean on=vibration.isChecked();
+   manual.setVisibility(on?View.VISIBLE:View.GONE);
+   custom.setVisibility(manual.getVisibility());
+   hint.setVisibility(manual.getVisibility());
+   force.setVisibility(on&&manual.isChecked()?View.VISIBLE:View.GONE);
+   intensity.setVisibility(force.getVisibility());
+   level.setVisibility(on&&custom.isChecked()?View.VISIBLE:View.GONE);
+   slider.setVisibility(level.getVisibility());
+   int value=TouchSpeed.strength(manual.isChecked(),intensity.getProgress());
+   int speed=TouchSpeed.mode(custom.isChecked(),slider.getProgress());
+   force.setText(TouchSpeed.strengthLabel(intensity.getProgress()));
+   intensity.setContentDescription("Intensidade · "+force.getText());
+   level.setText("Velocidade tátil · "+TouchSpeed.label(slider.getProgress()));
+   slider.setContentDescription(level.getText());
+   if(!manual.isChecked()&&!custom.isChecked())hint.setText("Usando a vibração nativa do Android.");
+   else if(manual.isChecked()&&!supported)
+    hint.setText("Este aparelho não controla a força do motor. O Tylo ajusta a duração para simular a intensidade. Pulso final de "+TouchSpeed.pulseMillis(speed,value,false)+" ms.");
+   else hint.setText(custom.isChecked()?"Deslize a velocidade para a direita para encurtar o pulso.":"Pulso de 22 ms. Ative Personalizar duração para mudar a velocidade.");
+  };
+  Runnable preview=()->{
+   if(!vibration.isChecked())return;
+   int speed=TouchSpeed.mode(custom.isChecked(),slider.getProgress());
+   int value=TouchSpeed.strength(manual.isChecked(),intensity.getProgress());
+   if(!new TouchPulse(this,speed,value).play(vibration))
+    hint.setText("Confira a vibração de toque e do teclado nos ajustes do Android.");
+  };
+  TextView test=button("Testar vibração",false,preview);
+  test.setVisibility(vibration.isChecked()?View.VISIBLE:View.GONE);
+  SeekBar.OnSeekBarChangeListener change=new SeekBar.OnSeekBarChangeListener(){
    public void onStartTrackingTouch(SeekBar bar){}
    public void onStopTrackingTouch(SeekBar bar){}
    public void onProgressChanged(SeekBar bar,int value,boolean user){
-    level.setText(TouchSpeed.label(value));
-    bar.setContentDescription("Velocidade tátil · "+TouchSpeed.label(value));
-    if(user&&vibration.isChecked()&&custom.isChecked()){
-     prefs().edit().putInt(TouchSpeed.KEY,value).apply();
-     new TouchPulse(Setup.this,value).play(level);
-    }
+    if(!user)return;
+    prefs().edit().putInt(bar==slider?TouchSpeed.KEY:TouchSpeed.STRENGTH,value).apply();
+    update.run();preview.run();
    }
-  });
-  Runnable update=()->{
-   int visibility=vibration.isChecked()?android.view.View.VISIBLE:android.view.View.GONE;
-   custom.setVisibility(visibility);test.setVisibility(visibility);hint.setVisibility(visibility);
-   caption.setVisibility(custom.isChecked()?visibility:android.view.View.GONE);
-   controls.setVisibility(caption.getVisibility());
-   hint.setText(custom.isChecked()?"À esquerda, o pulso dura mais. Pulsos curtos podem ser imperceptíveis.":"Usando a vibração nativa do Android.");
   };
+  intensity.setOnSeekBarChangeListener(change);
+  slider.setOnSeekBarChangeListener(change);
+  manual.setOnCheckedChangeListener((button,on)->{
+   prefs().edit().putBoolean(TouchSpeed.CUSTOM_STRENGTH,on).apply();update.run();preview.run();
+  });
   custom.setOnCheckedChangeListener((button,on)->{
-   prefs().edit().putBoolean(TouchSpeed.CUSTOM,on).apply();update.run();
+   prefs().edit().putBoolean(TouchSpeed.CUSTOM,on).apply();update.run();preview.run();
   });
   vibration.setOnCheckedChangeListener((button,on)->{
-   prefs().edit().putBoolean("buzz",on).apply();update.run();
+   prefs().edit().putBoolean("buzz",on).apply();test.setVisibility(on?View.VISIBLE:View.GONE);update.run();preview.run();
   });
   update.run();
  }
@@ -355,7 +376,7 @@ public class Setup extends Activity {
   heading(shortcuts?"Atalhos de texto":"Dicionário pessoal");
   note(shortcuts?"Um atalho por linha. Digite o atalho e toque em espaço para expandir.":"Separe as palavras por vírgula. O teclado vai sugeri-las e preservar a grafia.");
   section(shortcuts?"Meus atalhos":"Minhas palavras");
-  field(shortcuts?"shortcuts":"words",shortcuts?"/oi=Olá, tudo bem?":"Dita, Lucas, Android");
+  field(shortcuts?"shortcuts":"words",shortcuts?"/oi=Olá, tudo bem?":"Tylo, Lucas, Android");
   testField();
  }
  @SuppressWarnings("deprecation")
@@ -430,6 +451,7 @@ public class Setup extends Activity {
   lookSummary.setText(theme.equals("system")?"Sistema":colors.light?"Claro":"Escuro");
   voiceSummary.setText(audio?"Permitido":"Configurar");
   buzzSummary.setText(!prefs().getBoolean("buzz",true)?"Sem vibração":
+    prefs().getBoolean(TouchSpeed.CUSTOM_STRENGTH,false)?TouchSpeed.strengthLabel(prefs().getInt(TouchSpeed.STRENGTH,TouchSpeed.MEDIUM)):
     prefs().getBoolean(TouchSpeed.CUSTOM,false)?"Manual":"Sistema");
  }
  public void onResume(){

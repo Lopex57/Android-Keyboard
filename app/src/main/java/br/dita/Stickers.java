@@ -29,7 +29,7 @@ final class Stickers {
  }
  static String id(){return UUID.randomUUID().toString().replace("-","");}
  List<String> members(String pack){return list("pack."+pack);}
- String title(String pack){return data.getString("title."+pack,"Dita");}
+ String title(String pack){return data.getString("title."+pack,"Tylo");}
  String publish(String title,List<String> selected){
   List<String> packs=list("packs");
   if(!StickerRules.packSize(selected.size())||packs.size()>=10||!list("all").containsAll(selected))return null;
