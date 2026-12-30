@@ -158,6 +158,7 @@ public class Setup extends Activity {
   button("Ativar Dita nas configurações",false,()->startActivity(new Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS)));
   button("Escolher teclado",true,()->getSystemService(InputMethodManager.class).showInputMethodPicker());
   settings();
+  button("Minhas figurinhas",false,()->startActivity(new Intent(this,StickerActivity.class)));
   toggle("continuous","Ditado contínuo");
   label("Reinicia o microfone após cada frase até parar, sair do campo ou ocorrer um erro.",14,colors.muted);
   toggle("auto","Correção automática");

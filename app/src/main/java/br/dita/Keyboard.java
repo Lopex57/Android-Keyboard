@@ -146,9 +146,93 @@ public class Keyboard extends InputMethodService {
  void scheduleExpiry(){
   timer.postDelayed(()->{expire();if(panel==2)render();},3600100);
  }
- void toolsPanel(){
+ Stickers stickers;
+ int stickerFilter;
+ String stickerQuery="";
+ boolean searching;
+ void manageStickers(boolean pick){
+  startActivity(new Intent(this,StickerActivity.class).putExtra("pick",pick).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+ }
+ void stickerPanel(){
+  if(stickers==null)stickers=new Stickers(this);
+  if(searching){
+   LinearLayout r=row();
+   key(r,stickerQuery.isEmpty()?"Buscar no Dita":stickerQuery,5,false,null);
+   key(r,"Limpar",2,false,()->{stickerQuery="";render();});
+   key(r,"Ver",2,true,()->{searching=false;render();});
+   for(String line:new String[]{"qwertyuiop","asdfghjklç","zxcvbnm"}){
+    LinearLayout lineRow=row();
+    for(char c:line.toCharArray())key(lineRow,String.valueOf(c),1,false,()->{
+     if(stickerQuery.length()<48)stickerQuery+=c;render();
+    });
+   }
+   r=row();
+   key(r,"Cancelar",2,false,()->{searching=false;stickerQuery="";render();});
+   key(r,"espaço",4,false,()->{if(stickerQuery.length()<48)stickerQuery+=" ";render();});
+   icon(r,R.drawable.erase,"Apagar",2,false,()->{
+    if(!stickerQuery.isEmpty())stickerQuery=stickerQuery.substring(0,stickerQuery.length()-1);render();
+   });
+   return;
+  }
   LinearLayout nav=row();
   key(nav,"ABC",1,false,()->{panel=0;render();});
+  key(nav,"Todas",1.2f,stickerFilter==0,()->{stickerFilter=0;stickerQuery="";render();});
+  key(nav,"Recentes",1.8f,stickerFilter==2,()->{stickerFilter=2;render();});
+  key(nav,"★",1,stickerFilter==1,()->{stickerFilter=1;render();}).setContentDescription("Favoritas");
+  key(nav,"Pacotes",1.6f,false,()->manageStickers(false));
+  LinearLayout actions=row();
+  key(actions,stickerQuery.isEmpty()?"Pesquisar figurinhas":"Busca · "+stickerQuery,3,false,()->{searching=true;render();});
+  key(actions,"＋ Criar",1.4f,true,()->manageStickers(true));
+  java.util.List<String> ids=stickers.filter(stickerFilter,stickerQuery);
+  if(ids.isEmpty()){
+   key(row(),"Nenhuma figurinha aqui",1,false,null);
+   key(row(),"Criar da galeria",1,false,()->manageStickers(true));
+   key(row(),"Segure uma figurinha para favoritar",1,false,null);
+   return;
+  }
+  GridView grid=new GridView(this);
+  grid.setNumColumns(GridView.AUTO_FIT);grid.setColumnWidth(dp(68));grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
+  grid.setAdapter(new BaseAdapter(){
+   public int getCount(){return ids.size();}
+   public String getItem(int index){return ids.get(index);}
+   public long getItemId(int index){return index;}
+   public View getView(int index,View recycled,ViewGroup parent){
+    ImageView tile=recycled==null?new ImageView(Keyboard.this):(ImageView)recycled;
+    tile.setLayoutParams(new AbsListView.LayoutParams(-1,dp(74)));
+    tile.setPadding(dp(4),dp(4),dp(4),dp(4));
+    stickers.thumb(tile,getItem(index));return tile;
+   }
+  });
+  grid.setOnItemClickListener((p,v,index,n)->sendSticker(ids.get(index)));
+  grid.setOnItemLongClickListener((p,v,index,n)->{
+   String id=ids.get(index);stickers.toggle(id);
+   message(stickers.star(id)?"Adicionada às favoritas":"Removida das favoritas");
+   if(stickerFilter==1)render();return true;
+  });
+  box.addView(grid,-1,3*dp(rowHeight));
+ }
+ void sendSticker(String id){
+  EditorInfo info=getCurrentInputEditorInfo();
+  InputConnection ic=getCurrentInputConnection();
+  if(secret||panel!=4||info==null||ic==null||!isInputViewShown())return;
+  if(info.contentMimeTypes!=null)for(String type:info.contentMimeTypes){
+   if(type==null||!android.content.ClipDescription.compareMimeTypes("image/webp",type))continue;
+   android.net.Uri uri=new android.net.Uri.Builder().scheme("content").authority(Stickers.DIRECT).appendPath(id).build();
+   android.content.ClipDescription desc=new android.content.ClipDescription("Figurinha",new String[]{"image/webp"});
+   try{
+    if(ic.commitContent(new InputContentInfo(uri,desc,null),InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION,null)){
+     stickers.recent(id);return;
+    }
+   }catch(RuntimeException ignored){}
+   break;
+  }
+  message("Este campo não aceita WebP. Use Pacotes para adicionar ao WhatsApp.");
+ }
+ void toolsPanel(){
+  if(panel==4){stickerPanel();return;}
+  LinearLayout nav=row();
+  key(nav,"ABC",1,false,()->{panel=0;render();});
+  key(nav,"Figurinhas",2.2f,false,()->{panel=4;searching=false;stickerQuery="";render();});
   key(nav,"Emojis",1.4f,panel==1,()->{panel=1;render();});
   key(nav,"Colar",1.3f,panel==2,()->{panel=2;render();});
   key(nav,"Atalhos",1.5f,panel==3,()->{panel=3;render();});
@@ -278,7 +362,7 @@ public class Keyboard extends InputMethodService {
    variation==TYPE_TEXT_VARIATION_WEB_PASSWORD||variation==TYPE_TEXT_VARIATION_VISIBLE_PASSWORD))
    ||(type==TYPE_CLASS_NUMBER&&variation==TYPE_NUMBER_VARIATION_PASSWORD);
   page=type==TYPE_CLASS_NUMBER||type==TYPE_CLASS_PHONE?1:0;
-  panel=0;
+  panel=0;stickerQuery="";searching=false;
   prose=!secret&&type==TYPE_CLASS_TEXT&&(variation==0||variation==TYPE_TEXT_VARIATION_SHORT_MESSAGE||
     variation==TYPE_TEXT_VARIATION_LONG_MESSAGE||variation==TYPE_TEXT_VARIATION_WEB_EDIT_TEXT)&&
     (e.inputType&TYPE_TEXT_FLAG_NO_SUGGESTIONS)==0;
@@ -360,7 +444,7 @@ public class Keyboard extends InputMethodService {
   t.setTextColor(selected?colors.onAccent:space||action==null?colors.muted:colors.text);
   int size=label.length()==1?prefs().getInt("size",21):space?14:15;
   t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,size);
-  if((label.length()>1&&action!=null&&panel!=1)||(label.length()==1&&panel==0))
+  if((label.length()>1&&action!=null&&(panel!=1||bar))||(label.length()==1&&panel==0))
    t.setAutoSizeTextTypeUniformWithConfiguration(10,size,1,android.util.TypedValue.COMPLEX_UNIT_DIP);
   if(selected)t.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
   mount(row,t,weight,selected,utility,action);
@@ -402,7 +486,7 @@ public class Keyboard extends InputMethodService {
    if(secret){
     status=key(r,"Senha",8.75f,false,null);
    }else{
-    icon(r,R.drawable.grid,"Emojis, área de transferência e atalhos",1.25f,false,()->{panel=1;render();});
+    icon(r,R.drawable.grid,"Emojis, figurinhas, área de transferência e atalhos",1.25f,false,()->{panel=1;render();});
     suggestions=new LinearLayout(this);
     r.addView(suggestions,new LinearLayout.LayoutParams(0,-1,5.7f));
     populateBar();
