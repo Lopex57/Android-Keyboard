@@ -25,7 +25,7 @@ public class Setup extends Activity {
  void toggle(String id,String text){
   Switch option=new Switch(this);
   option.setText(text);option.setTextSize(16);option.setMinHeight(dp(50));
-  option.setChecked(prefs().getBoolean(id,true));
+  option.setChecked(prefs().getBoolean(id,!id.equals("continuous")));
   option.setOnCheckedChangeListener((button,value)->prefs().edit().putBoolean(id,value).apply());
   box.addView(option);
  }
@@ -50,6 +50,8 @@ public class Setup extends Activity {
   mic=button("Permitir microfone",false,()->requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},1));
   button("Ativar Dita nas configurações",false,()->startActivity(new Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS)));
   button("Escolher teclado",true,()->getSystemService(InputMethodManager.class).showInputMethodPicker());
+  toggle("continuous","Ditado contínuo");
+  label("Reinicia o microfone após cada frase até parar, sair do campo ou ocorrer um erro.",14,0xffbbbbbb);
   toggle("auto","Correção automática");
   toggle("suggest","Sugestões");
   field("words","Dicionário pessoal","Separe as palavras por vírgula");

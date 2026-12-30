@@ -1,4 +1,4 @@
-# Dita 1.4
+# Dita 1.5
 
 Teclado Android 8+ escrito em Java. Abra a pasta Dita no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
 
@@ -18,3 +18,6 @@ Sugestões locais por prefixo e correção de erros frequentes ao tocar em espa�
 
 ## 1.4
 Abra ••• para emojis, atalhos e área de transferência. Importe manualmente até dez textos. Eles ficam na memória do serviço por uma hora. A estrela preserva um item até encerrar o serviço ou apagá-lo. Não importe senhas. Em Ajustes, salve um atalho por linha como /oi=Olá. Digite /oi e espaço ou selecione o atalho no painel.
+
+## 1.5
+O serviço de voz pode fornecer prévias enquanto você fala. Parar solicita a frase final. Cancelar descarta a frase atual e mantém as anteriores. O modo contínuo é optativo e reinicia o reconhecimento após cada resultado, com uma pequena pausa. Erros, silêncio prolongado ou saída do campo encerram o ditado. A disponibilidade das prévias depende do serviço de voz.

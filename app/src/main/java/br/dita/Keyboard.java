@@ -155,6 +155,7 @@ public class Keyboard extends InputMethodService {
  void space(){
   InputConnection ic=getCurrentInputConnection();
   if(ic==null)return;
+  cancel();
   long now=android.os.SystemClock.uptimeMillis();
   if(prose&&lastSpace!=0&&Typing.period(before(2),now-lastSpace)&&ic.getSelectedText(0)==null){
    ic.beginBatchEdit();
@@ -281,7 +282,13 @@ public class Keyboard extends InputMethodService {
   box.removeAllViews();suggestions=null;
   if(panel!=0&&!secret){toolsPanel();return;}
   LinearLayout r=row();
-  if(!accents.isEmpty()){
+  if(active()){
+   key(r,"Cancelar",2.5f,false,this::cancel);
+   status=key(r,continuing?"Ditado contínuo":"Ouvindo…",5,false,null);
+   status.setEllipsize(android.text.TextUtils.TruncateAt.START);
+   status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+   key(r,"Parar",2.5f,true,this::finishPhrase);
+  }else if(!accents.isEmpty()){
    for(char option:accents.toCharArray()){
     String choice=String.valueOf(option);
     key(r,choice,1,false,()->{accents="";insert(choice);render();});
@@ -289,12 +296,12 @@ public class Keyboard extends InputMethodService {
    key(r,"×",1,false,()->{accents="";render();});
   }else{
   key(r,"Trocar",1.4f,false,()->{cancel();getSystemService(InputMethodManager.class).showInputMethodPicker();});
-  if(!secret&&voice==null){
+  if(!secret){
    TextView menu=key(r,"•••",1.3f,false,()->{panel=1;render();});
    menu.setContentDescription("Emojis, área de transferência e atalhos");
   }
-  status=key(r,voice!=null?"Ouvindo…":secret?"Senha":"Português (BR)",4.9f,false,null);
-  if(!secret)key(r,voice==null?"Ditar":"Cancelar",2.4f,voice!=null,()->{if(voice==null)listen();else cancel();});
+  status=key(r,secret?"Senha":"Português (BR)",4.9f,false,null);
+  if(!secret)key(r,"Ditar",2.4f,false,this::listen);
   }
   suggestions=prose&&enabled("suggest")?row():null;
   refresh();
@@ -346,49 +353,86 @@ public class Keyboard extends InputMethodService {
   if(ic!=null)ic.commitText(s,1);
   if(shift&&!caps||page==2){shift=caps;if(page==2)page=0;render();}
  }
+ boolean continuing,stopping;
+ final Runnable resumeVoice=()->{
+  if(continuing&&!secret&&isInputViewShown())listen();
+  else cancel();
+ };
+ final Runnable timeout=()->{cancel();message("Tempo de espera esgotado");};
+ boolean active(){return voice!=null||continuing;}
+ void releaseVoice(){
+  timer.removeCallbacks(timeout);
+  SpeechRecognizer old=voice;voice=null;
+  if(old!=null){
+   try{old.cancel();}finally{old.destroy();}
+  }
+ }
  void cancel(){
-  if(voice==null)return;
-  SpeechRecognizer old=voice;voice=null;old.cancel();old.destroy();render();
+  if(!active())return;
+  timer.removeCallbacks(resumeVoice);
+  continuing=false;stopping=false;
+  releaseVoice();render();
+ }
+ void finishPhrase(){
+  if(voice==null){cancel();return;}
+  if(stopping)return;
+  stopping=true;continuing=false;
+  status.setText("Finalizando…");
+  timer.postDelayed(timeout,8000);
+  try{voice.stopListening();}catch(RuntimeException ex){cancel();}
  }
  void message(String text){Toast.makeText(this,text,Toast.LENGTH_SHORT).show();}
+ String transcript(Bundle data){
+  ArrayList<String> list=data==null?null:data.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+  return list==null||list.isEmpty()||list.get(0)==null?"":list.get(0).trim();
+ }
  void listen(){
-  if(secret)return;
+  if(secret||voice!=null)return;
   if(checkSelfPermission("android.permission.RECORD_AUDIO")!=0){
-   message("Autorize o microfone no app Dita.");
+   cancel();message("Autorize o microfone no app Dita.");
    startActivity(new Intent(this,Setup.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));return;
   }
-  if(!SpeechRecognizer.isRecognitionAvailable(this)){message("Ative um serviço de reconhecimento de voz no Android.");return;}
+  if(!SpeechRecognizer.isRecognitionAvailable(this)){cancel();message("Ative um serviço de voz no Android.");return;}
   try{
    final SpeechRecognizer session=SpeechRecognizer.createSpeechRecognizer(this);
-   voice=session;render();
+   voice=session;stopping=false;
+   continuing=prefs().getBoolean("continuous",false);
+   render();
    session.setRecognitionListener(new RecognitionListener(){
     public void onReadyForSpeech(Bundle b){}
     public void onBeginningOfSpeech(){}
     public void onRmsChanged(float v){}
     public void onBufferReceived(byte[] b){}
     public void onEvent(int e,Bundle b){}
-    public void onPartialResults(Bundle b){}
-    public void onEndOfSpeech(){if(voice==session)status.setText("Processando…");}
+    public void onPartialResults(Bundle b){
+     if(voice!=session||secret||stopping)return;
+     String preview=transcript(b);
+     if(!preview.isEmpty())status.setText(preview);
+    }
+    public void onEndOfSpeech(){
+     if(voice==session&&!stopping)timer.postDelayed(timeout,15000);
+    }
     public void onError(int code){
      if(voice!=session)return;
      cancel();
-     message(code==2||code==1?"Verifique a conexão.":code==9?"Verifique a permissão do microfone.":"Não consegui transcrever. Tente de novo ("+code+").");
+     message(code==2||code==1?"Verifique a conexão.":code==9?"Verifique o microfone.":"Ditado encerrado ("+code+").");
     }
     public void onResults(Bundle b){
      if(voice!=session||secret)return;
-     ArrayList<String> list=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-     cancel();
-     if(list==null||list.isEmpty()||list.get(0).trim().isEmpty()){message("Tente falar novamente.");return;}
+     String result=transcript(b);
      InputConnection ic=getCurrentInputConnection();
-     if(ic==null)return;
-     CharSequence prev=ic.getTextBeforeCursor(1,0);
-     String s=list.get(0).trim();
-     if(prev!=null&&prev.length()>0&&Character.isLetterOrDigit(prev.charAt(0))&&Character.isLetterOrDigit(s.charAt(0)))s=" "+s;
-     insert(s);
+     if(result.isEmpty()||ic==null||!isInputViewShown()){cancel();return;}
+     String text=Typing.join(before(1),result);
+     releaseVoice();
+     if(!ic.commitText(text,1))continuing=false;
+     lastSpace=0;shift=caps;
+     render();
+     if(continuing)timer.postDelayed(resumeVoice,350);
     }
    });
    session.startListening(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
     .putExtra(RecognizerIntent.EXTRA_LANGUAGE,"pt-BR")
+    .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,true)
     .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM));
   }catch(RuntimeException e){cancel();message("Serviço de voz indisponível.");}
  }
