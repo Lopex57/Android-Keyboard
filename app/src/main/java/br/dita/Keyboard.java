@@ -325,7 +325,7 @@ public class Keyboard extends InputMethodService {
     suggestions=new LinearLayout(this);
     r.addView(suggestions,new LinearLayout.LayoutParams(0,-1,6.25f));
     refresh();
-    icon(r,R.drawable.mic,"Ditar",1.25f,false,this::listen);
+    icon(r,R.drawable.mic,"Ditar",1.25f,true,this::listen);
    }
   }
   letters(row(),page==1?"1234567890":page==2?"áàâãéêíóôõ":"qwertyuiop");
