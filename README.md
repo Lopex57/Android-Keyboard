@@ -1,4 +1,4 @@
-# Dita 1.8
+# Dita 1.9
 
 Teclado Android 8+ escrito em Java. Abra a pasta Dita no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
 
@@ -32,3 +32,6 @@ Para conferir o visual no celular, alterne entre letras, números e acentos. Toq
 
 ## 1.8
 O botão de ditado usa fundo branco e microfone escuro, inclusive com alto contraste ativado.
+
+## 1.9
+O microfone branco ficou mais largo e retangular. A tecla cinza de retorno mostra uma seta ou a ação do campo, como Buscar e Enviar. Em texto multilinha a seta insere uma quebra de linha.
