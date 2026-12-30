@@ -24,23 +24,6 @@ public class Keyboard extends InputMethodService {
   resize(box.getWidth());
  }
  int navigationBottom;
- boolean systemRequiresSwitcher;
-
- // The IME caption is separate from the phone's navigation and home gestures.
- private void requestCleanFooter(){
-  if(android.os.Build.VERSION.SDK_INT<30||box==null)return;
-  WindowInsetsController controller=box.getWindowInsetsController();
-  if(controller!=null)controller.hide(WindowInsets.Type.captionBar());
-  box.requestApplyInsets();
- }
-
- // Android 16 callback. Keep the public signature when compiling with SDK 35.
- public void onCustomImeSwitcherButtonRequestedVisible(boolean visible){
-  if(systemRequiresSwitcher==visible)return;
-  systemRequiresSwitcher=visible;
-  if(box!=null&&isInputViewShown())box.post(()->{if(isInputViewShown())render();});
- }
-
  @SuppressWarnings("deprecation")
  void syncNavigation(View v,WindowInsets insets){
   if(v!=box||insets==null)return;
@@ -494,7 +477,7 @@ public class Keyboard extends InputMethodService {
  public void onStartInputView(EditorInfo e,boolean restarting){
   super.onStartInputView(e,restarting);
   pulse=null;
-  requestCleanFooter();
+  if(box!=null)box.requestApplyInsets();
   panel=0;accents="";lastSpace=0;render();
  }
  void clearBar(){
@@ -505,7 +488,7 @@ public class Keyboard extends InputMethodService {
  }
  public void onWindowShown(){
   super.onWindowShown();
-  requestCleanFooter();
+  if(box!=null)box.requestApplyInsets();
  }
  public void onFinishInputView(boolean finishing){cancel();clearBar();super.onFinishInputView(finishing);}
  public void onFinishInput(){cancel();clearBar();super.onFinishInput();}
@@ -513,13 +496,6 @@ public class Keyboard extends InputMethodService {
  LinearLayout row(){
   LinearLayout r=new LinearLayout(this);
   box.addView(r,-1,dp(rowHeight));
-  if(systemRequiresSwitcher&&box.getChildCount()==1){
-   TextView switcher=key(r,"Trocar",1.65f,false,()->{
-    cancel();
-    getSystemService(InputMethodManager.class).showInputMethodPicker();
-   });
-   switcher.setContentDescription("Trocar teclado");
-  }
   return r;
  }
  // Feedback starts on contact. Android still arbitrates click, cancellation and long press.
