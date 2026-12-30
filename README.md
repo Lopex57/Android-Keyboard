@@ -1,4 +1,4 @@
-# Tylo 2.12
+# Tylo 2.13
 
 Teclado Android 8+ escrito em Java. Abra a pasta do projeto no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
 
@@ -6,7 +6,7 @@ Teclado Android 8+ escrito em Java. Abra a pasta do projeto no Android Studio co
 
 Abra Tylo, permita o microfone, habilite o teclado e selecione Tylo. No campo de teste, pressione Enter e confirme que o cursor passa para a linha seguinte. Depois, escreva palavras usando áê para acentos e ?123 para números. Segure a seta para fixar maiúsculas. Toque em Ditar, fale e aguarde a inserção. Confira se Cancelar descarta a fala e se o botão de ditado desaparece em um campo de senha identificado pelo Android.
 
-O teclado não registra automaticamente o que você digita. O serviço de voz do sistema pode usar a internet. Sem serviço compatível, a digitação manual permanece disponível.
+O aprendizado de palavras é opcional e fica desligado por padrão. O serviço de voz do sistema pode usar a internet. Sem serviço compatível, a digitação manual permanece disponível.
 
 ## 1.2
 Segure uma vogal, C ou N e escolha o acento na faixa superior. Arraste o espaço para mover o cursor. Dois espaços rápidos após letra ou número inserem ponto e espaço em texto comum. A vibração segue o sistema.
@@ -133,3 +133,6 @@ O índice complementar de 316.670 termos de Python Pro Brasil entra após os res
 
 ## 2.12 · Aprender palavras
 Ativação opcional em Digitação. Até 256 termos de 3 a 32 letras, confirmados por espaço, com contagens locais. Sugestões após duas ocorrências. Não aprende em campos de senha ou que bloqueiem sugestões ou aprendizado. Apagar palavras aprendidas preserva o dicionário manual.
+
+## 2.13 · Próxima palavra
+Em Digitação, mantenha Sugestões de palavras e Prever próxima palavra ligados para receber continuações após o espaço. A busca considera até duas palavras anteriores, sem armazenar frases. Usa sequências repetidas de UD Portuguese-Bosque e uma lista de expressões de conversa em tools/conversa.txt. Para regenerar execute python3 tools/phrases.py. Nem toda combinação terá continuação. O aprendizado de palavras é separado e opcional.

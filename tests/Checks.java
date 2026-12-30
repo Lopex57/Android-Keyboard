@@ -1,6 +1,16 @@
 package br.dita;
 class Checks {
  public static void main(String[] args)throws Exception{
+  NextWords next=new NextWords(new java.io.FileInputStream("app/src/main/res/raw/phrases.txt"));
+  assert next.lookup(NextWords.prefix(new Typing.Context("Bom ","")))[0].equals("dia");
+  assert next.lookup(NextWords.prefix(new Typing.Context("Hoje vou para ","")))[0].equals("casa");
+  assert next.lookup("como você")[0].equals("está");
+  assert next.lookup("muito")[0].equals("obrigado");
+  assert NextWords.prefix(null).isEmpty();
+  assert NextWords.prefix(new Typing.Context("bom ","a")).isEmpty();
+  assert NextWords.prefix(new Typing.Context("bom","")).isEmpty();
+  assert NextWords.prefix(new Typing.Context("x@y.com ","")).isEmpty();
+  assert next.lookup("xyzzy").length==0;
   assert Typing.learnable("Azure",new Typing.Context("usar Azure",""));
   assert !Typing.learnable("Azure",new Typing.Context("user@Azure",""));
   assert !Typing.learnable("abc",new Typing.Context("abc","d"));
@@ -15,6 +25,8 @@ class Checks {
   assert Typing.suggest("paralelepip","",freq,expanded).contains("paralelepípedo");
   assert Typing.suggest("tra","",freq,expanded).equals(Typing.suggest("tra","",freq));
   assert Typing.suggest("Az",Typing.learned(counts),freq).iterator().next().equals("Azure");
+  assert !Typing.suggest("nao","",freq,expanded).contains("nâo");
+  assert !Typing.suggest("voc","",freq,expanded).contains("voce");
   assert Typing.suggest("computad","",freq).contains("computador");
   assert Typing.suggest("tra","",freq).size()==3;
   assert Typing.suggest("nao","",freq).iterator().next().equals("não");

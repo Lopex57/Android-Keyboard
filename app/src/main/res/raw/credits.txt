@@ -10,3 +10,8 @@ https://github.com/pythonprobr/palavras
 Esta base e sua versão filtrada, normalizada e indexada são disponibilizadas sob a Mozilla Public License 2.0.
 https://mozilla.org/MPL/2.0/
 Fonte e gerador: https://github.com/Lopex57/Android-Keyboard/blob/main/tools/vocabulary.py
+
+Continuações de palavras: Universal Dependencies, UD Portuguese-Bosque, Alexandre Rademaker, Cláudia Freitas, Elvis de Souza e demais colaboradores.
+https://github.com/UniversalDependencies/UD_Portuguese-Bosque
+Dados e tabela derivada sob CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+Modificações: contagem de pares e trios, filtragem e inclusão de expressões do Tylo. Fontes e gerador em tools/phrases.py.
