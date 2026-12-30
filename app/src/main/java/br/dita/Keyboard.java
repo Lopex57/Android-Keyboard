@@ -38,7 +38,7 @@ public class Keyboard extends InputMethodService {
   suggestions.removeAllViews();
   String word=currentWord();
   for(String s:Typing.suggest(word,prefs().getString("words",""))){
-   TextView t=key(suggestions,s,1,false,()->replace(word,s+" "));
+   TextView t=key(suggestions,"Sugestão",1,false,()->replace(word,s+" "));
    t.setText(s);t.setTextSize(15);t.setBackgroundColor(0xff101010);
   }
  }
@@ -157,7 +157,7 @@ public class Keyboard extends InputMethodService {
   if(ic==null)return;
   cancel();
   long now=android.os.SystemClock.uptimeMillis();
-  if(prose&&lastSpace!=0&&Typing.period(before(2),now-lastSpace)&&ic.getSelectedText(0)==null){
+  if(enabled("period")&&prose&&lastSpace!=0&&Typing.period(before(2),now-lastSpace)&&ic.getSelectedText(0)==null){
    ic.beginBatchEdit();
    try{if(ic.deleteSurroundingText(1,0))insert(". ");}
    finally{ic.endBatchEdit();}
@@ -170,6 +170,7 @@ public class Keyboard extends InputMethodService {
   lastSpace=now;
  }
  void slide(TextView bar){
+  if(!enabled("slide"))return;
   bar.setOnTouchListener(new View.OnTouchListener(){
    float origin;
    boolean moved;
@@ -178,7 +179,7 @@ public class Keyboard extends InputMethodService {
     switch(event.getActionMasked()){
      case MotionEvent.ACTION_DOWN:origin=x;moved=false;view.setPressed(true);break;
      case MotionEvent.ACTION_MOVE:
-      int step=dp(14);
+      int step=dp(prefs().getInt("step",14));
       int delta=(int)((x-origin)/step);
       if(delta!=0){
        moved=true;lastSpace=0;cancel();
@@ -223,12 +224,17 @@ public class Keyboard extends InputMethodService {
   shift=!secret&&e.initialSelStart==0&&(e.inputType&TYPE_TEXT_FLAG_CAP_SENTENCES)!=0;
   render();
  }
+ public void onStartInputView(EditorInfo e,boolean restarting){
+  super.onStartInputView(e,restarting);
+  panel=0;accents="";lastSpace=0;render();
+ }
  public void onFinishInputView(boolean finishing){cancel();super.onFinishInputView(finishing);}
  public void onFinishInput(){cancel();super.onFinishInput();}
  public void onDestroy(){timer.removeCallbacksAndMessages(null);history.clear();cancel();super.onDestroy();}
  LinearLayout row(){
   LinearLayout r=new LinearLayout(this);
-  box.addView(r,-1,dp(getResources().getConfiguration().orientation==2?38:52));
+  int h=Typing.height(prefs().getInt("height",52),getResources().getConfiguration().orientation==2);
+  box.addView(r,-1,dp(h));
   return r;
  }
  TextView key(LinearLayout r,String s,float weight,boolean highlight,Runnable action){
@@ -239,7 +245,7 @@ public class Keyboard extends InputMethodService {
   int icon=s.equals("Trocar")?R.drawable.globe:s.equals("Ditar")?R.drawable.mic:
    s.equals("⌫")?R.drawable.erase:s.equals("⇧")?R.drawable.shift:enter?R.drawable.enter:0;
   int ink=highlight?0xff000000:action==null||space?0xffbdbdbd:0xfffafafa;
-  t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,toolbar||s.length()>1?14:21);
+  t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,toolbar||s.length()>1?14:prefs().getInt("size",21));
   t.setTextColor(ink);
   if(icon!=0){
    android.graphics.drawable.Drawable image=getDrawable(icon).mutate();
@@ -260,11 +266,14 @@ public class Keyboard extends InputMethodService {
   bg.setColor(highlight?0xffffffff:toolbar&&!s.equals("Ditar")?0xff000000:
     pill||icon!=0||s.length()>1?0xff202020:0xff111111);
   if(!highlight&&(space||s.equals("Ditar")))bg.setStroke(1,0xff505050);
-  bg.setCornerRadius(dp(pill?30:10));
+  if(prefs().getBoolean("contrast",false)&&!highlight&&action!=null){
+   bg.setColor(0xff303030);bg.setStroke(dp(1),0xffaaaaaa);
+  }
+  bg.setCornerRadius(dp(pill?32:prefs().getInt("radius",10)));
   t.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x44ffffff),bg,null));
   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,weight);
   int m=dp(2);lp.setMargins(m,dp(toolbar?6:3),m,dp(toolbar?6:3));r.addView(t,lp);
-  if(action!=null)t.setOnClickListener(v->{v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);action.run();});
+  if(action!=null)t.setOnClickListener(v->{if(enabled("buzz"))v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);action.run();});
   return t;
  }
  void letters(LinearLayout r,String line){
@@ -272,7 +281,7 @@ public class Keyboard extends InputMethodService {
    String s=String.valueOf(shift&&page!=1?Character.toUpperCase(c):c);
    TextView letter=key(r,s,1,false,()->insert(s));
    String variants=Typing.accents(s);
-   if(!variants.isEmpty())letter.setOnLongClickListener(v->{
+   if(enabled("hold")&&!variants.isEmpty())letter.setOnLongClickListener(v->{
     cancel();accents=variants;render();return true;
    });
   }
@@ -304,6 +313,7 @@ public class Keyboard extends InputMethodService {
   if(!secret)key(r,"Ditar",2.4f,false,this::listen);
   }
   suggestions=prose&&enabled("suggest")?row():null;
+  if(suggestions!=null)suggestions.getLayoutParams().height=dp(36);
   refresh();
   letters(row(),page==1?"1234567890":page==2?"áàâãéêíóôõ":"qwertyuiop");
   letters(row(),page==1?"@#$%&-+()/":page==2?"úüçñèìòù":"asdfghjklç");
@@ -352,6 +362,7 @@ public class Keyboard extends InputMethodService {
   InputConnection ic=getCurrentInputConnection();
   if(ic!=null)ic.commitText(s,1);
   if(shift&&!caps||page==2){shift=caps;if(page==2)page=0;render();}
+  else if(suggestions!=null)suggestions.post(this::refresh);
  }
  boolean continuing,stopping;
  final Runnable resumeVoice=()->{

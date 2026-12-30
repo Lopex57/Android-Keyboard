@@ -25,7 +25,7 @@ public class Setup extends Activity {
  void toggle(String id,String text){
   Switch option=new Switch(this);
   option.setText(text);option.setTextSize(16);option.setMinHeight(dp(50));
-  option.setChecked(prefs().getBoolean(id,!id.equals("continuous")));
+  option.setChecked(prefs().getBoolean(id,!id.equals("continuous")&&!id.equals("contrast")));
   option.setOnCheckedChangeListener((button,value)->prefs().edit().putBoolean(id,value).apply());
   box.addView(option);
  }
@@ -40,6 +40,37 @@ public class Setup extends Activity {
    Toast.makeText(this,"Salvo neste aparelho",Toast.LENGTH_SHORT).show();
   });
  }
+ void slider(String id,String title,int min,int max,int initial){
+  int value=prefs().getInt(id,initial);
+  TextView caption=label(title+" · "+value,16,-1);
+  caption.setPadding(0,dp(16),0,dp(4));
+  SeekBar slider=new SeekBar(this);
+  slider.setContentDescription(title);
+  slider.setMax(max-min);slider.setProgress(value-min);
+  slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+   public void onStartTrackingTouch(SeekBar bar){}
+   public void onStopTrackingTouch(SeekBar bar){}
+   public void onProgressChanged(SeekBar bar,int progress,boolean user){
+    caption.setText(title+" · "+(progress+min));
+    if(user)prefs().edit().putInt(id,progress+min).apply();
+   }
+  });
+  box.addView(slider,-1,dp(44));
+ }
+ void settings(){
+  label("Aparência",22,-1).setPadding(0,dp(30),0,dp(8));
+  toggle("contrast","Alto contraste");
+  slider("height","Altura das teclas",44,64,52);
+  slider("size","Tamanho das letras",16,26,21);
+  slider("radius","Cantos arredondados",0,22,10);
+  label("Gestos",22,-1).setPadding(0,dp(22),0,dp(8));
+  toggle("buzz","Vibrar ao tocar");
+  toggle("period","Ponto com dois espaços");
+  toggle("slide","Mover o cursor pelo espaço");
+  slider("step","Distância por caractere",8,28,14);
+  toggle("hold","Acentos ao segurar");
+  label("Escrita e voz",22,-1).setPadding(0,dp(22),0,dp(8));
+ }
  public void onCreate(Bundle state){
   super.onCreate(state);
   ScrollView page=new ScrollView(this); page.setBackgroundColor(0xff000000);
@@ -50,6 +81,7 @@ public class Setup extends Activity {
   mic=button("Permitir microfone",false,()->requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},1));
   button("Ativar Dita nas configurações",false,()->startActivity(new Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS)));
   button("Escolher teclado",true,()->getSystemService(InputMethodManager.class).showInputMethodPicker());
+  settings();
   toggle("continuous","Ditado contínuo");
   label("Reinicia o microfone após cada frase até parar, sair do campo ou ocorrer um erro.",14,0xffbbbbbb);
   toggle("auto","Correção automática");

@@ -1,4 +1,4 @@
-# Dita 1.5
+# Dita 1.6
 
 Teclado Android 8+ escrito em Java. Abra a pasta Dita no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
 
@@ -21,3 +21,6 @@ Abra ••• para emojis, atalhos e área de transferência. Importe manualmen
 
 ## 1.5
 O serviço de voz pode fornecer prévias enquanto você fala. Parar solicita a frase final. Cancelar descarta a frase atual e mantém as anteriores. O modo contínuo é optativo e reinicia o reconhecimento após cada resultado, com uma pequena pausa. Erros, silêncio prolongado ou saída do campo encerram o ditado. A disponibilidade das prévias depende do serviço de voz.
+
+## 1.6
+Abra Dita ou ••• → Ajustes. Configure alto contraste, altura, tamanho de letra e arredondamento. Ajuste a distância para mover o cursor e ligue ou desligue o gesto, a vibração, os acentos por pressão e o duplo espaço. Reabra o teclado para ver as mudanças. Em paisagem, a altura é reduzida para preservar o campo de texto.
