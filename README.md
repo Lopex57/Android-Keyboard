@@ -1,4 +1,4 @@
-# Tylo 2.5
+# Tylo 2.6
 
 Teclado Android 8+ escrito em Java. Abra a pasta do projeto no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
 
@@ -112,3 +112,6 @@ A fileira de 1 a 0 aparece por padrão acima do QWERTY, inclusive após atualiza
 
 ## 2.5 · Precisão do toque
 Em Digitação → Precisão do toque, ajuste a sensibilidade e a compensação de movimento. O teclado compara a posição do toque com os centros das letras próximas. Mantém os cliques nativos, os acentos e as áreas fixas nas senhas.
+
+## 2.6 · Adaptação local
+Após três correções rápidas elegíveis por região, o teclado aplica um deslocamento limitado a 13% da tecla por eixo. Guarda apenas médias e contagens por lado e orientação. A opção Redefinir aprendizado limpa esses dados. Senhas e campos que proíbem aprendizado ficam de fora.

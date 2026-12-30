@@ -294,6 +294,7 @@ public class Keyboard extends InputMethodService {
   return s==null?"":s.toString();
  }
  void space(){
+  pendingTap=null;
   InputConnection ic=getCurrentInputConnection();
   if(ic==null)return;
   cancel();
@@ -378,7 +379,7 @@ public class Keyboard extends InputMethodService {
   return box;
  }
  public void onStartInput(EditorInfo e,boolean restarting){
-  super.onStartInput(e,restarting);
+  pendingTap=null;super.onStartInput(e,restarting);
   cancel();
   int type=e.inputType&TYPE_MASK_CLASS, variation=e.inputType&TYPE_MASK_VARIATION;
   secret=(type==TYPE_CLASS_TEXT&&(variation==TYPE_TEXT_VARIATION_PASSWORD||
@@ -410,8 +411,8 @@ public class Keyboard extends InputMethodService {
   super.onWindowShown();
   if(box!=null)box.requestApplyInsets();
  }
- public void onFinishInputView(boolean finishing){cancel();clearBar();super.onFinishInputView(finishing);}
- public void onFinishInput(){cancel();clearBar();super.onFinishInput();}
+ public void onFinishInputView(boolean finishing){pendingTap=null;cancel();clearBar();super.onFinishInputView(finishing);}
+ public void onFinishInput(){pendingTap=null;cancel();clearBar();super.onFinishInput();}
  public void onDestroy(){cancel();clearBar();timer.removeCallbacksAndMessages(null);history.clear();super.onDestroy();}
  LinearLayout row(){
   LinearLayout r=new LinearLayout(this);
@@ -481,6 +482,23 @@ public class Keyboard extends InputMethodService {
   mount(row,t,weight,selected,utility,action);
   return t;
  }
+ Precision.Sample pendingTap;
+ boolean canPersonalize(){
+  EditorInfo info=getCurrentInputEditorInfo();
+  return prose&&!secret&&info!=null&&(info.imeOptions&EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING)==0;
+ }
+ String region(char key){
+  return (getResources().getConfiguration().orientation==2?"wide":"tall")+(Precision.x(key)<4.5f?"L":"R");
+ }
+ void learn(char replacement){
+  Precision.Sample s=pendingTap;
+  if(s==null||!s.replacement(replacement,android.os.SystemClock.uptimeMillis()))return;
+  String part=region(replacement);
+  android.content.SharedPreferences model=getSharedPreferences("touch_offsets",0);
+  model.edit().putInt(part,Math.min(50,model.getInt(part,0)+1))
+    .putFloat(part+"x",Precision.adapt(model.getFloat(part+"x",0),s.px-Precision.x(replacement)))
+    .putFloat(part+"y",Precision.adapt(model.getFloat(part+"y",0),s.py-Precision.y(replacement))).apply();
+ }
  // Keep native click, cancellation, long press and accessibility handling.
  void preciseKey(TextView letter,char raw,String literal){
   class Tap implements View.OnTouchListener,View.OnClickListener {
@@ -511,8 +529,20 @@ public class Keyboard extends InputMethodService {
    public void onClick(View view){
     if(!ready||secret||page!=0||panel!=0){insert(literal);return;}
     ready=false;
-    char chosen=Precision.choose(raw,dx,dy,cx,cy,prefs().getInt("sensitivity",1));
+    boolean adaptive=enabled("adaptive")&&canPersonalize();
+    float offsetX=0,offsetY=0;
+    if(adaptive){
+     String part=region(raw);
+     android.content.SharedPreferences model=getSharedPreferences("touch_offsets",0);
+     if(model.getInt(part,0)>=3){
+      offsetX=model.getFloat(part+"x",0);offsetY=model.getFloat(part+"y",0);
+     }
+    }
+    boolean correcting=adaptive&&pendingTap!=null&&pendingTap.deleted&&android.os.SystemClock.uptimeMillis()-pendingTap.time<=1500;
+    char chosen=correcting?raw:Precision.choose(raw,dx-offsetX,dy-offsetY,cx,cy,prefs().getInt("sensitivity",1));
+    if(correcting)learn(chosen);
     insert(String.valueOf(Character.isUpperCase(literal.charAt(0))?Character.toUpperCase(chosen):chosen));
+    if(adaptive)pendingTap=new Precision.Sample(raw,dx,dy,chosen,android.os.SystemClock.uptimeMillis());
    }
   }
   Tap tap=new Tap();letter.setOnTouchListener(tap);letter.setOnClickListener(tap);
@@ -611,6 +641,7 @@ public class Keyboard extends InputMethodService {
   }
  }
  void enter(){
+  pendingTap=null;
   cancel();
   EditorInfo e=getCurrentInputEditorInfo();
   if(multiline(e)){
@@ -625,11 +656,16 @@ public class Keyboard extends InputMethodService {
   InputConnection ic=getCurrentInputConnection();
   if(ic==null)return;
   CharSequence sel=ic.getSelectedText(0);
+  if(pendingTap!=null){
+   if(pendingTap.deleted||(sel!=null&&sel.length()>0)||android.os.SystemClock.uptimeMillis()-pendingTap.time>900)pendingTap=null;
+   else pendingTap.deleted=true;
+  }
   if(sel!=null&&sel.length()>0)ic.commitText("",1);
   else if(!ic.deleteSurroundingTextInCodePoints(1,0))sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL);
   scheduleRefresh();
  }
  void insert(String s){
+  pendingTap=null;
   lastSpace=0;
   if(!accents.isEmpty()){accents="";render();}
   cancel();
