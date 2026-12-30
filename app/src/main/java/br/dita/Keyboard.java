@@ -248,7 +248,7 @@ public class Keyboard extends InputMethodService {
   if(bar&&!selected&&!utility)fill=0xff000000;
   face.setColor(fill);
   if(!selected&&contrast&&action!=null)face.setStroke(dp(1),0xffbbbbbb);
-  face.setCornerRadius(dp(bar?28:prefs().getInt("radius",10)));
+  face.setCornerRadius(dp(bar?(selected?10:28):prefs().getInt("radius",10)));
   android.graphics.drawable.Drawable ripple=new android.graphics.drawable.RippleDrawable(
     android.content.res.ColorStateList.valueOf(selected?0x33000000:0x44ffffff),face,null);
   int vertical=dp(bar?5:3);
@@ -323,9 +323,9 @@ public class Keyboard extends InputMethodService {
    }else{
     icon(r,R.drawable.grid,"Emojis, área de transferência e atalhos",1.25f,false,()->{panel=1;render();});
     suggestions=new LinearLayout(this);
-    r.addView(suggestions,new LinearLayout.LayoutParams(0,-1,6.25f));
+    r.addView(suggestions,new LinearLayout.LayoutParams(0,-1,5.7f));
     refresh();
-    icon(r,R.drawable.mic,"Ditar",1.25f,true,this::listen);
+    icon(r,R.drawable.mic,"Ditar",1.8f,true,this::listen);
    }
   }
   letters(row(),page==1?"1234567890":page==2?"áàâãéêíóôõ":"qwertyuiop");
@@ -345,15 +345,32 @@ public class Keyboard extends InputMethodService {
   key(r,page==1?"ABC":"?123",1.6f,false,()->{page=page==1?0:1;render();});
   key(r,page==2?"ABC":"áê",1.2f,false,()->{page=page==2?0:2;render();});
   letters(r,",");
-  slide(key(r,"espaço",3.8f,false,this::space));
+  slide(key(r,"espaço",4.2f,false,this::space));
   letters(r,".");
-  key(r,"Enter",2.4f,true,this::enter);
+  String action=returnLabel(getCurrentInputEditorInfo());
+  if(action==null)icon(r,R.drawable.enter,"Retorno",2f,false,this::enter);
+  else key(r,action,2f,false,this::enter);
+ }
+ boolean multiline(EditorInfo e){
+  return e!=null&&(e.inputType&TYPE_MASK_CLASS)==TYPE_CLASS_TEXT&&
+   (e.inputType&TYPE_TEXT_FLAG_MULTI_LINE)!=0;
+ }
+ String returnLabel(EditorInfo e){
+  if(e==null||multiline(e)||(e.imeOptions&EditorInfo.IME_FLAG_NO_ENTER_ACTION)!=0)return null;
+  switch(e.imeOptions&EditorInfo.IME_MASK_ACTION){
+   case EditorInfo.IME_ACTION_SEARCH:return "Buscar";
+   case EditorInfo.IME_ACTION_SEND:return "Enviar";
+   case EditorInfo.IME_ACTION_DONE:return "OK";
+   case EditorInfo.IME_ACTION_NEXT:return "Próximo";
+   case EditorInfo.IME_ACTION_PREVIOUS:return "Anterior";
+   case EditorInfo.IME_ACTION_GO:return "Ir";
+   default:return null;
+  }
  }
  void enter(){
   cancel();
   EditorInfo e=getCurrentInputEditorInfo();
-  if(e!=null&&(e.inputType&TYPE_MASK_CLASS)==TYPE_CLASS_TEXT&&
-     (e.inputType&TYPE_TEXT_FLAG_MULTI_LINE)!=0){
+  if(multiline(e)){
    insert("\n");
   }else if(!sendDefaultEditorAction(true)){
    sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER);

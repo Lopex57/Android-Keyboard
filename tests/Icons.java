@@ -6,7 +6,7 @@ import org.w3c.dom.Element;
 
 class Icons {
  public static void main(String[] args) throws Exception {
-  for(String name : new String[]{"globe","grid","mic","shift","caps","erase"}){
+  for(String name : new String[]{"globe","grid","mic","shift","caps","erase","enter"}){
    File file=new File("app/src/main/res/drawable",name+".xml");
    Element vector=DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).getDocumentElement();
    assert vector.getAttribute("android:width").equals("22dp"):name;
@@ -16,6 +16,6 @@ class Icons {
    assert Float.parseFloat(path.getAttribute("android:strokeWidth"))>0:name;
    assert path.getAttribute("android:strokeColor").equals("#FFFFFF"):name;
   }
-  System.out.println("6 ícones validados");
+  System.out.println("7 ícones validados");
  }
 }
