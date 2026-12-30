@@ -112,6 +112,8 @@ public class Keyboard extends InputMethodService {
   edit.putInt(key,Math.min(10000,data.getInt(key,0)+1)).apply();
   learnedWords=Typing.learned(data.getAll());
  }
+ private NextWords nextWords;
+ private String nextContext="";
  private Lexicon frequency,expanded;
  private boolean closed;
  public void onCreate(){
@@ -120,13 +122,15 @@ public class Keyboard extends InputMethodService {
    try{
     Lexicon loaded=new Lexicon(getResources().openRawResource(R.raw.frequency));
     timer.post(()->{if(!closed){frequency=loaded;refreshVocabulary();}});
+    NextWords phrases=new NextWords(getResources().openRawResource(R.raw.phrases));
+    timer.post(()->{if(!closed){nextWords=phrases;scheduleRefresh();}});
     Lexicon large=new Lexicon(getResources().openRawResource(R.raw.expanded));
     timer.post(()->{if(!closed){expanded=large;refreshVocabulary();}});
    }catch(java.io.IOException ignored){/* Keep the built-in fallback. */}
   },"TyloWords").start();
  }
  void refreshVocabulary(){
-  if(suggestions!=null&&prose&&!secret&&enabled("suggest"))showSuggestions(displayedWord);
+  if(suggestions!=null&&prose&&!secret&&enabled("suggest")){showSuggestions(displayedWord);scheduleRefresh();}
  }
  private final TextView[] candidates=new TextView[3];
  private String displayedWord="";
@@ -145,7 +149,13 @@ public class Keyboard extends InputMethodService {
   for(int i=0;i<candidates.length;i++){
    final int index=i;
    TextView t=key(suggestions,"Sugestão",1,false,()->{
-    if(candidates[index]!=null&&!displayedWord.isEmpty())replace(displayedWord,candidates[index].getText()+" ");
+    if(candidates[index]==null||!candidates[index].isEnabled())return;
+    String value=candidates[index].getText()+" ";
+    if(!displayedWord.isEmpty())replace(displayedWord,value);
+    else if(!nextContext.isEmpty()&&nextContext.equals(NextWords.prefix(context()))){
+     showSuggestions("");
+     insert(value);
+    }
    });
    candidates[i]=t;
    t.setVisibility(View.GONE);
@@ -154,7 +164,7 @@ public class Keyboard extends InputMethodService {
   scheduleRefresh();
  }
  void showSuggestions(String word){
-  displayedWord=word;
+  nextContext="";displayedWord=word;
   int count=0;
   if(!word.isEmpty()){
    for(String suggestion:Typing.suggest(word,prefs().getString("words","")+","+learnedWords,frequency,expanded)){
@@ -174,7 +184,18 @@ public class Keyboard extends InputMethodService {
   Typing.Context current=context();
   String word=current==null?"":current.word();
   nextMask=contextual()?Precision.nextLetters(word,prefs().getString("words","")):0;
-  if(enabled("suggest")&&!word.equals(displayedWord))showSuggestions(word);
+  if(!enabled("suggest"))return;
+  String previous=nextWords!=null&&enabled("predict")?NextWords.prefix(current):"";
+  if(word.equals(displayedWord)&&previous.equals(nextContext))return;
+  showSuggestions(word);
+  if(!previous.isEmpty()){
+   nextContext=previous;
+   String[] items=nextWords.lookup(previous);
+   for(int i=0;i<items.length&&i<candidates.length;i++){
+    TextView t=candidates[i];t.setText(items[i]);t.setEnabled(true);
+    t.setTextColor(colors.text);t.setVisibility(View.VISIBLE);
+   }
+  }
  }
  public void onUpdateSelection(int a,int b,int c,int d,int e,int f){
   super.onUpdateSelection(a,b,c,d,e,f);
@@ -454,7 +475,7 @@ public class Keyboard extends InputMethodService {
  void clearBar(){
   nextMask=0;
   timer.removeCallbacks(pendingRefresh);
-  displayedWord="";
+  nextContext="";displayedWord="";
   suggestions=null;
   java.util.Arrays.fill(candidates,null);
  }

@@ -125,7 +125,7 @@ public class Setup extends Activity {
   entry(R.drawable.swap,"Trocar teclado","",()->getSystemService(InputMethodManager.class).showInputMethodPicker());
   entry(R.drawable.keys,"Teclados do Android","",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
   entry(R.drawable.privacy,"Privacidade","",()->go("privacy"));
-  TextView version=text("Tylo 2.12  ·  Digite no seu ritmo.",13,muted);
+  TextView version=text("Tylo 2.13  ·  Digite no seu ritmo.",13,muted);
   version.setGravity(Gravity.CENTER);version.setPadding(0,dp(20),0,dp(8));root.addView(version);
  }
  void testField(){
@@ -211,6 +211,7 @@ public class Setup extends Activity {
   section("Ao escrever");
   toggle("auto","Correção automática");
   toggle("suggest","Sugestões de palavras");
+  toggle("predict","Prever próxima palavra");
   toggle("period","Ponto com dois espaços");
   section("Vocabulário local");
   toggle("learn_words","Aprender palavras");

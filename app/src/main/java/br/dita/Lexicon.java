@@ -23,8 +23,15 @@ final class Lexicon {
    if(bucket==null)return;
    if(n<prefix.length()&&bucket.charAt(0)=='+')continue;
    for(String item:bucket.substring(2).split("\\t")){
-    if(!item.equalsIgnoreCase(word)&&(n==prefix.length()||Typing.fold(item).startsWith(prefix)))
-     out.add(Typing.casing(word,item));
+    if(item.equalsIgnoreCase(word)||!Typing.correct(item,"").equals(item))continue;
+    String folded=Typing.fold(item);
+    if(n!=prefix.length()&&!folded.startsWith(prefix))continue;
+    boolean duplicate=false;
+    for(String existing:out){
+     if(existing.equalsIgnoreCase(item)||Typing.fold(existing).equals(folded)&&
+       (folded.equals(prefix)||item.equalsIgnoreCase(folded))){duplicate=true;break;}
+    }
+    if(!duplicate)out.add(Typing.casing(word,item));
     if(out.size()>=3)return;
    }
    return;
