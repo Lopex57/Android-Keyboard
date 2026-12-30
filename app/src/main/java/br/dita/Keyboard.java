@@ -481,14 +481,11 @@ public class Keyboard extends InputMethodService {
    }
    key(r,"×",1,false,()->{accents="";render();});
   }else{
-   icon(r,R.drawable.globe,"Trocar teclado",1.25f,false,
-     ()->getSystemService(InputMethodManager.class).showInputMethodPicker());
    if(secret){
-    status=key(r,"Senha",8.75f,false,null);
+    status=key(r,"Senha",10,false,null);
    }else{
-    icon(r,R.drawable.grid,"Emojis, figurinhas, área de transferência e atalhos",1.25f,false,()->{panel=1;render();});
     suggestions=new LinearLayout(this);
-    r.addView(suggestions,new LinearLayout.LayoutParams(0,-1,5.7f));
+    r.addView(suggestions,new LinearLayout.LayoutParams(0,-1,8.2f));
     populateBar();
     icon(r,R.drawable.mic,"Ditar",1.8f,true,this::listen);
    }
@@ -507,9 +504,21 @@ public class Keyboard extends InputMethodService {
    return true;
   });
   r=row();
-  key(r,page==1?"ABC":"?123",1.6f,false,()->{page=page==1?0:1;render();});
+  TextView layout=key(r,page==1?"ABC":"?123",1.6f,false,()->{page=page==1?0:1;render();});
+  layout.setContentDescription(layout.getText()+". Segure para trocar de teclado");
+  layout.setOnLongClickListener(v->{
+   cancel();
+   getSystemService(InputMethodManager.class).showInputMethodPicker();
+   return true;
+  });
   key(r,page==2?"ABC":"áê",1.2f,false,()->{page=page==2?0:2;render();});
-  letters(r,",");
+  TextView comma=key(r,",",1,false,()->insert(","));
+  if(!secret){
+   comma.setContentDescription("Vírgula. Segure para abrir o menu de ferramentas");
+   comma.setOnLongClickListener(v->{
+    cancel();accents="";panel=1;render();return true;
+   });
+  }
   slide(key(r,"espaço",4.2f,false,this::space));
   letters(r,".");
   String action=returnLabel(getCurrentInputEditorInfo());

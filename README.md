@@ -1,4 +1,4 @@
-# Dita 1.13
+# Dita 1.14
 
 Teclado Android 8+ escrito em Java. Abra a pasta Dita no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
 
@@ -17,13 +17,13 @@ Para executar os testes locais com JDK 17 ou superior, rode `sh tests/run.sh` na
 Sugestões locais por prefixo e correção de erros frequentes ao tocar em espaço. A lista inicial é pequena. Adicione palavras no Dita e toque em Salvar. O teclado não aprende automaticamente. Desative cada função separadamente.
 
 ## 1.4
-Abra ••• para emojis, atalhos e área de transferência. Importe manualmente até dez textos. Eles ficam na memória do serviço por uma hora. A estrela preserva um item até encerrar o serviço ou apagá-lo. Não importe senhas. Em Ajustes, salve um atalho por linha como /oi=Olá. Digite /oi e espaço ou selecione o atalho no painel.
+Segure a vírgula para emojis, atalhos e área de transferência. Importe manualmente até dez textos. Eles ficam na memória do serviço por uma hora. A estrela preserva um item até encerrar o serviço ou apagá-lo. Não importe senhas. Em Ajustes, salve um atalho por linha como /oi=Olá. Digite /oi e espaço ou selecione o atalho no painel.
 
 ## 1.5
 O serviço de voz pode fornecer prévias enquanto você fala. Parar solicita a frase final. Cancelar descarta a frase atual e mantém as anteriores. O modo contínuo é optativo e reinicia o reconhecimento após cada resultado, com uma pequena pausa. Erros, silêncio prolongado ou saída do campo encerram o ditado. A disponibilidade das prévias depende do serviço de voz.
 
 ## 1.6
-Abra Dita ou ••• → Ajustes. Configure alto contraste, altura, tamanho de letra e arredondamento. Ajuste a distância para mover o cursor e ligue ou desligue o gesto, a vibração, os acentos por pressão e o duplo espaço. Reabra o teclado para ver as mudanças. Em paisagem, a altura é reduzida para preservar o campo de texto.
+Abra Dita ou segure a vírgula e toque em Ajustes. Configure alto contraste, altura, tamanho de letra e arredondamento. Ajuste a distância para mover o cursor e ligue ou desligue o gesto, a vibração, os acentos por pressão e o duplo espaço. Reabra o teclado para ver as mudanças. Em paisagem, a altura é reduzida para preservar o campo de texto.
 
 ## 1.7
 A barra superior reúne troca de teclado, menu de ferramentas, sugestões e microfone. O idioma ocupa o centro quando não há sugestões. O Enter permanece branco com texto escuro. Os espaços entre as teclas fazem parte da área de toque.
@@ -42,7 +42,7 @@ Em Dita → Aparência, escolha Sistema, Claro ou Escuro. Sistema acompanha o An
 Ajuste altura e largura separadamente. O teclado permanece centralizado e limita a redução em telas pequenas. Em paisagem a altura é adaptada. Restaurar tamanho padrão recupera as dimensões originais sem alterar tema, letras ou gestos. Reabra o teclado para aplicar. Verifique também sugestões, ditado e painéis nos dois temas.
 
 ## 1.13 · Figurinhas
-No teclado, abra o ícone de quatro quadrados → Figurinhas. Toque em Criar, escolha até 30 imagens e confira a primeira na prévia. O nome e o formato (inteira, quadrada ou circular) serão aplicados a todas. O Dita cria arquivos WebP estáticos de 512 × 512 com margem transparente e até 100.000 bytes. Não remove o fundo da foto. Uma animação importada vira imagem fixa.
+No teclado, segure a vírgula e toque em Figurinhas. Toque em Criar, escolha até 30 imagens e confira a primeira na prévia. O nome e o formato (inteira, quadrada ou circular) serão aplicados a todas. O Dita cria arquivos WebP estáticos de 512 × 512 com margem transparente e até 100.000 bytes. Não remove o fundo da foto. Uma animação importada vira imagem fixa.
 
 - Toque para inserir uma figurinha em um campo que aceite WebP. Dependendo do aplicativo, o toque pode enviar imediatamente, abrir uma prévia ou inserir uma imagem comum. O histórico registra inserções aceitas pelo editor, sem confirmação de entrega.
 - Segure para favoritar. A busca usa os nomes da coleção do Dita. Não consulta o catálogo do WhatsApp ou GIPHY.
@@ -51,3 +51,6 @@ No teclado, abra o ícone de quatro quadrados → Figurinhas. Toque em Criar, es
 - Teste no aparelho com três fotos em retrato e paisagem, uma imagem transparente, busca, favoritas, remoção e importação do pacote. Confira o teclado em um campo de senha e em um campo sem suporte a imagens.
 
 Referências: https://github.com/WhatsApp/stickers/tree/main/Android e https://developer.android.com/develop/ui/views/touch-and-input/image-keyboard
+
+## 1.14
+A barra superior exibe o idioma ou as sugestões e o microfone. Segure a vírgula para acessar as ferramentas fora de campos de senha. Segure a tecla inferior esquerda (?123 ou ABC) para trocar de teclado. Toques rápidos mantêm as funções originais.
