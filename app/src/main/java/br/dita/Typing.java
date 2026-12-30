@@ -76,12 +76,16 @@ final class Typing {
   }
   return casing(w,replacement);
  }
- static java.util.Set<String> suggest(String w,String personal){
+ static java.util.Set<String> suggest(String w,String personal,Lexicon... dictionaries){
   java.util.Set<String> out=new java.util.LinkedHashSet<>();
   if(w.isEmpty())return out;
   String prefix=fold(w),fixed=correct(w,personal);
   if(!fixed.equals(w))out.add(fixed);
   for(String[] source:new String[][]{personal.split("[,\\s]+"),COMMON}){
+   if(source==COMMON){
+    for(Lexicon dictionary:dictionaries)if(dictionary!=null)dictionary.add(w,out);
+    if(out.size()>=3)return out;
+   }
    for(int i=0;i<source.length;i++){
     String candidate=source[i];
     if(!candidate.isEmpty()&&!candidate.equalsIgnoreCase(w)&&(source==COMMON?PREFIXES[i]:fold(candidate)).startsWith(prefix))

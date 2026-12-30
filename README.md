@@ -1,4 +1,4 @@
-# Tylo 2.9
+# Tylo 2.10
 
 Teclado Android 8+ escrito em Java. Abra a pasta do projeto no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
 
@@ -124,3 +124,6 @@ Segure a letra por 300 ms. Solte C para obter ç ou deslize até uma variante e 
 
 ## 2.9 · Acentos acima da tecla
 Segure uma letra e deslize horizontalmente pela própria fileira. Solte para inserir a opção destacada. A faixa aparece acima do dedo e se ajusta às bordas. A opção padrão continua sobre a tecla de origem. Deslize para fora da área ou para baixo para cancelar.
+
+## 2.10 · Vocabulário offline
+A lista FrequencyWords pt_br de 50 mil entradas produz 49.990 termos após filtragem. O índice fica no APK e é carregado fora da thread de digitação. Para regenerar, rode python3 tools/vocabulary.py frequency. Veja os créditos em Privacidade e app/src/main/res/raw/credits.txt.

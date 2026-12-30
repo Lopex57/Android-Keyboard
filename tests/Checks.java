@@ -1,6 +1,12 @@
 package br.dita;
 class Checks {
- public static void main(String[] args){
+ public static void main(String[] args)throws Exception{
+  Lexicon freq=new Lexicon(new java.io.FileInputStream("app/src/main/res/raw/frequency.gz"));
+  assert Typing.suggest("computad","",freq).contains("computador");
+  assert Typing.suggest("tra","",freq).size()==3;
+  assert Typing.suggest("nao","",freq).iterator().next().equals("não");
+  assert Typing.suggest("Ty","Tylo",freq).iterator().next().equals("Tylo");
+  assert Typing.suggest("","",freq).isEmpty();
   String[] variants={"áàâã","éêè","íì","óôõò","úüù","ç","ñ"};
   for(int i=0;i<variants.length;i++){
    String key="aeioucn".substring(i,i+1);

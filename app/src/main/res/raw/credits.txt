@@ -1,0 +1,6 @@
+Tylo Keyboard · Dados linguísticos
+FrequencyWords, Hermit Dave, lista pt_br de 2016 (OpenSubtitles 2016 via OPUS).
+https://github.com/hermitdave/FrequencyWords/blob/master/content/2016/pt_br/pt_br_50k.txt
+Conteúdo e adaptação da lista de frequência sob CC BY-SA 4.0.
+https://creativecommons.org/licenses/by-sa/4.0/
+Alterações do Tylo: filtragem, normalização e índice de prefixos. Ferramenta e referências em https://github.com/Lopex57/Android-Keyboard/blob/main/tools/vocabulary.py
