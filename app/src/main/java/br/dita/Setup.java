@@ -125,7 +125,7 @@ public class Setup extends Activity {
   entry(R.drawable.swap,"Trocar teclado","",()->getSystemService(InputMethodManager.class).showInputMethodPicker());
   entry(R.drawable.keys,"Teclados do Android","",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
   entry(R.drawable.privacy,"Privacidade","",()->go("privacy"));
-  TextView version=text("Tylo 2.6  ·  Digite no seu ritmo.",13,muted);
+  TextView version=text("Tylo 2.7  ·  Digite no seu ritmo.",13,muted);
   version.setGravity(Gravity.CENTER);version.setPadding(0,dp(20),0,dp(8));root.addView(version);
  }
  void testField(){
@@ -190,6 +190,8 @@ public class Setup extends Activity {
   toggle("precise","Reconhecimento inteligente");
   toggle("motion","Compensação de movimento");
   slider("sensitivity","Sensibilidade",0,2,1);
+  toggle("context_touch","Correção contextual");
+  note("Em toques ambíguos, usa o início da palavra e o dicionário local para escolher entre letras vizinhas.");
   section("Aprendizado local");
   toggle("adaptive","Adaptação à digitação");
   button("Redefinir aprendizado",false,()->{
@@ -230,7 +232,7 @@ public class Setup extends Activity {
  void toggle(String id,String text){
   Switch option=new Switch(this);
   option.setText(text);option.setTextSize(16);option.setMinHeight(dp(50));
-  option.setChecked(prefs().getBoolean(id,!id.equals("continuous")&&!id.equals("contrast")));
+  option.setChecked(prefs().getBoolean(id,!id.equals("continuous")&&!id.equals("contrast")&&!id.equals("context_touch")));
   option.setOnCheckedChangeListener((button,value)->{
    prefs().edit().putBoolean(id,value).apply();preview();
   });

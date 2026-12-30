@@ -17,6 +17,13 @@ class Checks {
   copy.corner(false,false,-5,-5);assert copy.right-copy.left>.099f;
   copy.size=20;assert copy.edge()==96;copy.size=50;assert copy.edge()==240;
   copy.size=200;assert copy.edge()==480;
+  int mask=Precision.nextLetters("Cas","");
+  assert (mask&Precision.bit('a'))!=0;
+  assert Precision.choose('s',-.48f,0,1,1,1,mask)=='a';
+  assert Precision.choose('s',-.48f,0,1,1,1,0)=='s';
+  assert Precision.choose('s',0,0,1,1,1,mask)=='s';
+  assert Precision.nextLetters("c","")==0;
+  assert Precision.nextLetters("xy","xylo")==Precision.bit('l');
   Precision.Sample tap=new Precision.Sample('s',-.4f,0,'s',100);
   assert !tap.replacement('a',300);
   tap.deleted=true;
