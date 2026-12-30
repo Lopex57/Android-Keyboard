@@ -195,11 +195,79 @@ public class Keyboard extends InputMethodService {
  void manageStickers(boolean pick){
   startActivity(new Intent(this,StickerActivity.class).putExtra("pick",pick).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
  }
- void stickerPanel(){
-  if(stickers==null)stickers=new Stickers(this);
+ void openMedia(int tab){
+  if(secret)return;
+  cancel();accents="";panel=tab;searching=false;stickerQuery="";stickerFilter=0;
+  render();
+ }
+ void closeMedia(){
+  panel=0;searching=false;stickerQuery="";render();
+ }
+ GradientDrawable rounded(int fill,int radius){
+  GradientDrawable bg=new GradientDrawable();
+  bg.setColor(fill);bg.setCornerRadius(dp(radius));return bg;
+ }
+ void mediaTab(LinearLayout group,int tab,int drawable,String title){
+  boolean current=panel==tab;
+  ImageButton button=icon(group,drawable,title,1,current,()->openMedia(tab));
+  button.setSelected(current);
+  button.setColorFilter(current?colors.text:colors.muted);
+  button.setBackground(rounded(current?colors.utility:0x00000000,20));
+  button.setPadding(0,0,0,0);
+ }
+ void mediaHeader(){
+  LinearLayout nav=row();
+  nav.setGravity(Gravity.CENTER_VERTICAL);
+  ImageButton search=icon(nav,R.drawable.search,"Pesquisar",1.4f,false,()->{searching=true;render();});
+  search.setBackgroundColor(0);
+  LinearLayout group=new LinearLayout(this);
+  GradientDrawable bg=rounded(colors.normal,24);
+  bg.setStroke(Math.max(1,dp(1)),colors.utility);
+  group.setBackground(bg);group.setPadding(dp(2),dp(2),dp(2),dp(2));
+  nav.addView(group,new LinearLayout.LayoutParams(0,dp(Math.min(42,rowHeight-4)),4.2f));
+  mediaTab(group,1,R.drawable.smile,"Emojis");
+  mediaTab(group,4,R.drawable.sticker,"Figurinhas");
+  TextView manage=key(nav,"Gerenciar",2.3f,false,()->manageStickers(false));
+  manage.setContentDescription("Gerenciar figurinhas");
+ }
+ void emojiGrid(){
+  java.util.List<EmojiCatalog.Item> items=EmojiCatalog.find(stickerQuery);
+  GridView grid=new GridView(this);
+  grid.setNumColumns(GridView.AUTO_FIT);
+  grid.setColumnWidth(dp(43));grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
+  grid.setAdapter(new BaseAdapter(){
+   public int getCount(){return items.size();}
+   public EmojiCatalog.Item getItem(int i){return items.get(i);}
+   public long getItemId(int i){return i;}
+   public View getView(int i,View recycled,ViewGroup parent){
+    TextView t=recycled==null?new TextView(Keyboard.this):(TextView)recycled;
+    t.setLayoutParams(new AbsListView.LayoutParams(-1,dp(Math.max(40,rowHeight))));
+    t.setGravity(Gravity.CENTER);t.setIncludeFontPadding(false);
+    t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,26);
+    t.setText(getItem(i).symbol);t.setContentDescription(getItem(i).description);
+    return t;
+   }
+  });
+  grid.setOnItemClickListener((parent,v,index,id)->{
+   if(panel!=1||secret)return;
+   if(pulse!=null)pulse.play(v);
+   insert(items.get(index).symbol);
+  });
+  if(items.isEmpty()){
+   TextView empty=new TextView(this);empty.setText("Nenhum emoji encontrado");
+   empty.setGravity(Gravity.CENTER);empty.setTextColor(colors.muted);
+   box.addView(empty,-1,3*dp(rowHeight));
+  }else box.addView(grid,-1,3*dp(rowHeight));
+  LinearLayout footer=row();
+  key(footer,"ABC",1.4f,false,this::closeMedia);
+  if(stickerQuery.isEmpty())key(footer,"Emojis",5,false,null);
+  else key(footer,"Limpar · "+stickerQuery,5,false,()->openMedia(1));
+  icon(footer,R.drawable.erase,"Apagar",1.4f,false,this::erase);
+ }
+ void mediaPanel(){
   if(searching){
    LinearLayout r=row();
-   key(r,stickerQuery.isEmpty()?"Buscar no Dita":stickerQuery,5,false,null);
+   key(r,stickerQuery.isEmpty()?(panel==1?"Buscar emojis":"Buscar figurinhas"):stickerQuery,5,false,null);
    key(r,"Limpar",2,false,()->{stickerQuery="";render();});
    key(r,"Ver",2,true,()->{searching=false;render();});
    for(String line:new String[]{"qwertyuiop","asdfghjklç","zxcvbnm"}){
@@ -216,15 +284,15 @@ public class Keyboard extends InputMethodService {
    });
    return;
   }
-  LinearLayout nav=row();
-  key(nav,"ABC",1,false,()->{panel=0;render();});
-  key(nav,"Todas",1.2f,stickerFilter==0,()->{stickerFilter=0;stickerQuery="";render();});
-  key(nav,"Recentes",1.8f,stickerFilter==2,()->{stickerFilter=2;render();});
-  key(nav,"★",1,stickerFilter==1,()->{stickerFilter=1;render();}).setContentDescription("Favoritas");
-  key(nav,"Pacotes",1.6f,false,()->manageStickers(false));
+  mediaHeader();
+  if(panel==1){emojiGrid();return;}
+  if(stickers==null)stickers=new Stickers(this);
   LinearLayout actions=row();
-  key(actions,stickerQuery.isEmpty()?"Pesquisar figurinhas":"Busca · "+stickerQuery,3,false,()->{searching=true;render();});
-  key(actions,"＋ Criar",1.4f,true,()->manageStickers(true));
+  key(actions,"ABC",1,false,this::closeMedia);
+  key(actions,stickerQuery.isEmpty()?"Todas":"Limpar",1.35f,stickerFilter==0,()->openMedia(4));
+  key(actions,"Recentes",1.8f,stickerFilter==2,()->{stickerFilter=2;render();});
+  key(actions,"★",1,stickerFilter==1,()->{stickerFilter=1;render();}).setContentDescription("Favoritas");
+  key(actions,"＋ Criar",1.6f,false,()->manageStickers(true));
   java.util.List<String> ids=stickers.filter(stickerFilter,stickerQuery);
   if(ids.isEmpty()){
    key(row(),"Nenhuma figurinha aqui",1,false,null);
@@ -268,24 +336,17 @@ public class Keyboard extends InputMethodService {
    }catch(RuntimeException ignored){}
    break;
   }
-  message("Este campo não aceita WebP. Use Pacotes para adicionar ao WhatsApp.");
+  message("Este campo não aceita WebP. Use Gerenciar para adicionar ao WhatsApp.");
  }
  void toolsPanel(){
-  if(panel==4){stickerPanel();return;}
+  if(panel==1||panel==4){mediaPanel();return;}
   LinearLayout nav=row();
   key(nav,"ABC",1,false,()->{panel=0;render();});
-  key(nav,"Figurinhas",2.2f,false,()->{panel=4;searching=false;stickerQuery="";render();});
-  key(nav,"Emojis",1.4f,panel==1,()->{panel=1;render();});
+  key(nav,"Figurinhas",2.2f,false,()->openMedia(4));
+  key(nav,"Emojis",1.4f,false,()->openMedia(1));
   key(nav,"Colar",1.3f,panel==2,()->{panel=2;render();});
   key(nav,"Atalhos",1.5f,panel==3,()->{panel=3;render();});
   key(nav,"Ajustes",1.4f,false,()->startActivity(new Intent(this,Setup.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
-  if(panel==1){
-   for(String line:new String[]{"😀 😂 🤣 😊 😍 🥰 😘 😎","🤔 😢 😭 😅 🙃 😴 😡 🥳","👍 👎 👏 🙌 🙏 🤝 💪 👀","❤️ 💙 ✨ 🔥 🎉 ✅ 🚀 💡"}){
-    LinearLayout r=row();
-    for(String emoji:line.split(" "))key(r,emoji,1,false,()->insert(emoji)).setTextSize(22);
-   }
-   return;
-  }
   LinearLayout controls=row();
   if(panel==2){
    expire();
@@ -508,7 +569,7 @@ public class Keyboard extends InputMethodService {
   TextView t=new TextView(this);
   boolean bar=row==box.getChildAt(0)||row==suggestions;
   boolean space=label.equals("espaço");
-  boolean utility=!bar&&label.length()>1&&panel!=1;
+  boolean utility=!bar&&label.length()>1;
   t.setText(label);
   t.setGravity(Gravity.CENTER);
   t.setSingleLine();
@@ -517,7 +578,7 @@ public class Keyboard extends InputMethodService {
   t.setTextColor(selected?colors.onAccent:space||action==null?colors.muted:colors.text);
   int size=label.length()==1?prefs().getInt("size",21):space?14:15;
   t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,size);
-  if((label.length()>1&&action!=null&&(panel!=1||bar))||(label.length()==1&&panel==0))
+  if((label.length()>1&&action!=null)||(label.length()==1&&panel==0))
    t.setAutoSizeTextTypeUniformWithConfiguration(10,size,1,android.util.TypedValue.COMPLEX_UNIT_DIP);
   if(selected)t.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
   mount(row,t,weight,selected,utility,action);
@@ -559,8 +620,9 @@ public class Keyboard extends InputMethodService {
    if(secret){
     status=key(r,"Senha",10,false,null);
    }else{
+    icon(r,R.drawable.smile,"Emojis e figurinhas",1.5f,false,()->openMedia(1));
     suggestions=new LinearLayout(this);
-    r.addView(suggestions,new LinearLayout.LayoutParams(0,-1,8.2f));
+    r.addView(suggestions,new LinearLayout.LayoutParams(0,-1,6.7f));
     populateBar();
     icon(r,R.drawable.mic,"Ditar",1.8f,true,this::listen);
    }
@@ -584,7 +646,7 @@ public class Keyboard extends InputMethodService {
   if(!secret){
    comma.setContentDescription("Vírgula. Segure para abrir o menu de ferramentas");
    comma.setOnLongClickListener(v->{
-    cancel();accents="";panel=1;render();return true;
+    cancel();accents="";panel=2;render();return true;
    });
   }
   TextView spacebar=key(r,"espaço",Appearance.SPACE,false,this::space);

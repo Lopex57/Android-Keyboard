@@ -1,4 +1,4 @@
-# Dita 1.17
+# Dita 1.18
 
 Teclado Android 8+ escrito em Java. Abra a pasta Dita no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
 
@@ -69,3 +69,6 @@ O modo padrão volta a usar a resposta tátil nativa do teclado. A opção Vibra
 A barra de espaço ocupa 47% da última linha. Segure a vogal ou use ?123 → áê para abrir os acentos. A tecla ?123 não abre mais o seletor de teclados. O seletor está no app Dita → Trocar teclado.
 
 A área de entrada respeita o espaço ocupado pela navegação. O Dita solicita a ocultação da faixa de controles do teclado em sistemas compatíveis. O Android pode manter a seta e o seletor. Quando exige um seletor do próprio teclado, o Dita exibe Trocar no topo. Confira em retrato e paisagem com navegação por gestos e por botões.
+
+## 1.18 · Emojis e figurinhas
+Toque na carinha no canto superior esquerdo para abrir o painel. Escolha a aba de emojis ou o adesivo de canto dobrado. A lupa pesquisa localmente na aba atual. Digite o termo e toque em Ver. Gerenciar abre a coleção de figurinhas. ABC volta às letras. Segurar a vírgula continua dando acesso às ferramentas. O painel fica oculto em campos de senha.
