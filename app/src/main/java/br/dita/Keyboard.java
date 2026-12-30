@@ -14,6 +14,38 @@ public class Keyboard extends InputMethodService {
  LinearLayout box;
  TextView status;
  boolean shift,caps,secret;
+ android.content.SharedPreferences prefs(){return getSharedPreferences("dita",MODE_PRIVATE);}
+ boolean enabled(String name){return prefs().getBoolean(name,true);}
+ LinearLayout suggestions;
+ String currentWord(){
+  InputConnection ic=getCurrentInputConnection();
+  if(!prose||ic==null||ic.getSelectedText(0)!=null)return "";
+  CharSequence next=ic.getTextAfterCursor(1,0);
+  if(next!=null&&next.length()>0&&Character.isLetterOrDigit(next.charAt(0)))return "";
+  return Typing.word(before(48));
+ }
+ boolean replace(String word,String result){
+  InputConnection ic=getCurrentInputConnection();
+  if(ic==null||word.isEmpty()||!currentWord().equals(word))return false;
+  ic.beginBatchEdit();
+  try{
+   if(!ic.deleteSurroundingText(word.length(),0))return false;
+   insert(result);return true;
+  }finally{ic.endBatchEdit();}
+ }
+ void refresh(){
+  if(suggestions==null)return;
+  suggestions.removeAllViews();
+  String word=currentWord();
+  for(String s:Typing.suggest(word,prefs().getString("words",""))){
+   TextView t=key(suggestions,s,1,false,()->replace(word,s+" "));
+   t.setText(s);t.setTextSize(15);t.setBackgroundColor(0xff101010);
+  }
+ }
+ public void onUpdateSelection(int a,int b,int c,int d,int e,int f){
+  super.onUpdateSelection(a,b,c,d,e,f);
+  if(isInputViewShown())refresh();
+ }
  long lastSpace;
  String accents="";
  boolean prose;
@@ -32,7 +64,9 @@ public class Keyboard extends InputMethodService {
    finally{ic.endBatchEdit();}
    return;
   }
-  insert(" ");
+  String w=currentWord();
+  String fixed=Typing.correct(w,prefs().getString("words",""));
+  if(!enabled("auto")||fixed.equals(w)||!replace(w,fixed+" "))insert(" ");
   lastSpace=now;
  }
  void slide(TextView bar){
@@ -157,6 +191,8 @@ public class Keyboard extends InputMethodService {
   status=key(r,voice!=null?"Ouvindo…":secret?"Senha":"Português (BR)",6.2f,false,null);
   if(!secret)key(r,voice==null?"Ditar":"Cancelar",2.4f,voice!=null,()->{if(voice==null)listen();else cancel();});
   }
+  suggestions=prose&&enabled("suggest")?row():null;
+  refresh();
   letters(row(),page==1?"1234567890":page==2?"áàâãéêíóôõ":"qwertyuiop");
   letters(row(),page==1?"@#$%&-+()/":page==2?"úüçñèìòù":"asdfghjklç");
   r=row();

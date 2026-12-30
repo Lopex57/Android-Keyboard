@@ -2,6 +2,60 @@ package br.dita;
 import java.util.Locale;
 
 final class Typing {
+ static String word(String prefix){
+  int i=prefix.length();
+  while(i>0&&Character.isLetter(prefix.charAt(i-1)))i--;
+  if(i>0&&"@./_".indexOf(prefix.charAt(i-1))>=0)return "";
+  return prefix.substring(i);
+ }
+ static final String[] COMMON=("você vocês vou vamos volta voltar verdade vida viagem vale valeu ver vem veio vez vai vídeo "+
+  "não nós nosso nossa nome novo nova noite nada nunca agora até amanhã assim aqui ainda alguém algo antes após também tudo todo todos tempo trabalho trabalhar tenho tem tarde terça três talvez telefone "+
+  "obrigado obrigada ótimo ótima olá hoje hora horas ontem oi bom boa bem beleza brasil brasileiro buscar buscaram buscará "+
+  "com como casa coisa coisas claro certo certeza contato café conversa conversar chegar chegou cidade dia dias depois desculpa dinheiro domingo dois duas deixar "+
+  "está estão estou estávamos esse essa isso então ele ela eles elas eu escola encontro enviar fazer faz falar feliz família falaram foi fora final gente grande gosto já junto legal mais muito muita mundo melhor mesmo meu minha mensagem manhã mercado menos mês "+
+  "pode podem posso por porque preciso para pela pelo pessoa pessoas primeiro projeto próximo quando quanto quero que quem qual quarta quinta reunião resposta receber sim sobre semana sábado segunda sexta seu sua sem ser só sempre saúde saber sair são se te teclado também um uma último").split(" ");
+ static String fold(String s){
+  return java.text.Normalizer.normalize(s.toLowerCase(Locale.ROOT),java.text.Normalizer.Form.NFD).replaceAll("\\p{M}","");
+ }
+ static String casing(String w,String s){
+  if(w.isEmpty()||!Character.isUpperCase(w.charAt(0)))return s;
+  if(w.length()>1&&w.equals(w.toUpperCase(Locale.ROOT)))return s.toUpperCase(Locale.ROOT);
+  return Character.toUpperCase(s.charAt(0))+s.substring(1);
+ }
+ static String correct(String w,String personal){
+  for(String saved:personal.split("[,\\s]+"))if(saved.equalsIgnoreCase(w))return w;
+  String replacement;
+  switch(w.toLowerCase(Locale.ROOT)){
+   case "voce":case "vcoe":replacement="você";break;
+   case "voces":replacement="vocês";break;
+   case "nao":case "nãp":replacement="não";break;
+   case "tambem":replacement="também";break;
+   case "amanha":replacement="amanhã";break;
+   case "obrigdo":replacement="obrigado";break;
+   case "entao":replacement="então";break;
+   case "reuniao":replacement="reunião";break;
+   case "tecldao":replacement="teclado";break;
+   case "poruqe":replacement="porque";break;
+   case "agroa":replacement="agora";break;
+   case "muuto":replacement="muito";break;
+   default:return w;
+  }
+  return casing(w,replacement);
+ }
+ static java.util.Set<String> suggest(String w,String personal){
+  java.util.Set<String> out=new java.util.LinkedHashSet<>();
+  if(w.isEmpty())return out;
+  String prefix=fold(w),fixed=correct(w,personal);
+  if(!fixed.equals(w))out.add(fixed);
+  for(String[] source:new String[][]{personal.split("[,\\s]+"),COMMON}){
+   for(String candidate:source){
+    if(!candidate.isEmpty()&&!candidate.equalsIgnoreCase(w)&&fold(candidate).startsWith(prefix))
+     out.add(casing(w,candidate));
+    if(out.size()==3)return out;
+   }
+  }
+  return out;
+ }
  static String accents(String key){
   String choices;
   switch(key.toLowerCase(Locale.ROOT)){

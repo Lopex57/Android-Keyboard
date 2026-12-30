@@ -21,6 +21,25 @@ public class Setup extends Activity {
   ((LinearLayout.LayoutParams)t.getLayoutParams()).topMargin=dp(12);
   t.setOnClickListener(v->action.run());return t;
  }
+ android.content.SharedPreferences prefs(){return getSharedPreferences("dita",MODE_PRIVATE);}
+ void toggle(String id,String text){
+  Switch option=new Switch(this);
+  option.setText(text);option.setTextSize(16);option.setMinHeight(dp(50));
+  option.setChecked(prefs().getBoolean(id,true));
+  option.setOnCheckedChangeListener((button,value)->prefs().edit().putBoolean(id,value).apply());
+  box.addView(option);
+ }
+ void field(String id,String title,String hint){
+  label(title,16,-1).setPadding(0,dp(18),0,dp(6));
+  EditText edit=new EditText(this);edit.setHint(hint);edit.setText(prefs().getString(id,""));
+  edit.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+  edit.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(3000)});
+  box.addView(edit);
+  button("Salvar",false,()->{
+   prefs().edit().putString(id,edit.getText().toString().trim()).apply();
+   Toast.makeText(this,"Salvo neste aparelho",Toast.LENGTH_SHORT).show();
+  });
+ }
  public void onCreate(Bundle state){
   super.onCreate(state);
   ScrollView page=new ScrollView(this); page.setBackgroundColor(0xff000000);
@@ -31,6 +50,9 @@ public class Setup extends Activity {
   mic=button("Permitir microfone",false,()->requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},1));
   button("Ativar Dita nas configurações",false,()->startActivity(new Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS)));
   button("Escolher teclado",true,()->getSystemService(InputMethodManager.class).showInputMethodPicker());
+  toggle("auto","Correção automática");
+  toggle("suggest","Sugestões");
+  field("words","Dicionário pessoal","Separe as palavras por vírgula");
   label("Teste o teclado",21,-1).setPadding(0,dp(36),0,dp(8));
   EditText test=new EditText(this);test.setHint("Digite ou toque em Ditar");test.setMinLines(3);test.setSaveEnabled(false);
   test.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
