@@ -134,6 +134,9 @@ public class Setup extends Activity {
   vibration.setText("Vibrar ao tocar");vibration.setTextSize(16);vibration.setMinHeight(dp(50));
   vibration.setChecked(prefs().getBoolean("buzz",true));
   box.addView(vibration);
+  Switch custom=new Switch(this);
+  custom.setText("Personalizar duração");custom.setTextSize(16);custom.setMinHeight(dp(48));
+  custom.setChecked(prefs().getBoolean(TouchSpeed.CUSTOM,false));box.addView(custom);
   int current=TouchSpeed.clamp(prefs().getInt(TouchSpeed.KEY,TouchSpeed.DEFAULT));
   LinearLayout controls=new LinearLayout(this);
   controls.setOrientation(LinearLayout.VERTICAL);
@@ -147,10 +150,15 @@ public class Setup extends Activity {
   slider.setHapticFeedbackEnabled(false);
   controls.addView(slider,-1,dp(44));
   box.addView(controls);
+  TextView hint=label("",14,colors.muted);
   TextView test=button("Testar vibração",false,()->{
-   if(vibration.isChecked())new TouchPulse(this,slider.getProgress()).play(level);
+   if(!vibration.isChecked())return;
+   int mode=TouchSpeed.mode(custom.isChecked(),slider.getProgress());
+   boolean requested=new TouchPulse(this,mode).play(vibration);
+   if(!requested)hint.setText("O Android não ativou a vibração. Confira a resposta tátil nas configurações de som e vibração do aparelho.");
+   else if(custom.isChecked())hint.setText("Se não sentir o pulso, mova o controle para a esquerda ou desative Personalizar duração.");
+   else hint.setText("Se não sentir o toque, confira a vibração do teclado no Android ou teste uma duração de 32 ms.");
   });
-  TextView hint=label("Deslize para a direita para sentir um pulso mais curto. A letra entra quando você solta a tecla.",14,colors.muted);
   hint.setPadding(0,dp(10),0,dp(12));
   slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
    public void onStartTrackingTouch(SeekBar bar){}
@@ -158,7 +166,7 @@ public class Setup extends Activity {
    public void onProgressChanged(SeekBar bar,int value,boolean user){
     level.setText(TouchSpeed.label(value));
     bar.setContentDescription("Velocidade tátil · "+TouchSpeed.label(value));
-    if(user&&vibration.isChecked()){
+    if(user&&vibration.isChecked()&&custom.isChecked()){
      prefs().edit().putInt(TouchSpeed.KEY,value).apply();
      new TouchPulse(Setup.this,value).play(level);
     }
@@ -166,8 +174,14 @@ public class Setup extends Activity {
   });
   Runnable update=()->{
    int visibility=vibration.isChecked()?android.view.View.VISIBLE:android.view.View.GONE;
-   for(android.view.View v:new android.view.View[]{caption,controls,test,hint})v.setVisibility(visibility);
+   custom.setVisibility(visibility);test.setVisibility(visibility);hint.setVisibility(visibility);
+   caption.setVisibility(custom.isChecked()?visibility:android.view.View.GONE);
+   controls.setVisibility(caption.getVisibility());
+   hint.setText(custom.isChecked()?"À esquerda, o pulso dura mais. Pulsos curtos podem ser imperceptíveis.":"Usando a vibração nativa do Android.");
   };
+  custom.setOnCheckedChangeListener((button,on)->{
+   prefs().edit().putBoolean(TouchSpeed.CUSTOM,on).apply();update.run();
+  });
   vibration.setOnCheckedChangeListener((button,on)->{
    prefs().edit().putBoolean("buzz",on).apply();update.run();
   });

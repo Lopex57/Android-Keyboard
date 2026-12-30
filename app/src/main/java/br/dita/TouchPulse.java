@@ -19,7 +19,11 @@ final class TouchPulse {
 
  @SuppressWarnings("deprecation")
  TouchPulse(Context context,int level){
-  this.level=TouchSpeed.clamp(level);
+  this.level=TouchSpeed.mode(level!=TouchSpeed.SYSTEM,level);
+  if(this.level==TouchSpeed.SYSTEM){
+   vibrator=null;legacyEnabled=true;legacyTouch=null;effect=null;
+   return;
+  }
   vibrator=context.getSystemService(Vibrator.class);
   legacyEnabled=Build.VERSION.SDK_INT>=33||Settings.System.getInt(context.getContentResolver(),
     Settings.System.HAPTIC_FEEDBACK_ENABLED,1)!=0;
@@ -34,15 +38,16 @@ final class TouchPulse {
   static void play(Vibrator motor,VibrationEffect pulse){motor.vibrate(pulse,TOUCH);}
  }
  @SuppressWarnings("deprecation")
- void play(View key){
-  if(!legacyEnabled||!key.isHapticFeedbackEnabled())return;
+ boolean play(View key){
+  if(!legacyEnabled||!key.isHapticFeedbackEnabled())return false;
+  if(level==TouchSpeed.SYSTEM)return key.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
   try{
    if(vibrator!=null){
     if(Build.VERSION.SDK_INT>=33)Modern.play(vibrator,effect);
     else vibrator.vibrate(effect,legacyTouch);
-    return;
+    return true;
    }
   }catch(SecurityException|UnsupportedOperationException ignored){}
-  key.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+  return key.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
  }
 }
