@@ -1,4 +1,4 @@
-# Tylo 2.0
+# Tylo 2.1
 
 Teclado Android 8+ escrito em Java. Abra a pasta do projeto no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
 
@@ -46,8 +46,8 @@ No teclado, segure a vírgula e toque em Figurinhas. Toque em Criar, escolha at�
 
 - Toque para inserir uma figurinha em um campo que aceite WebP. Dependendo do aplicativo, o toque pode enviar imediatamente, abrir uma prévia ou inserir uma imagem comum. O histórico registra inserções aceitas pelo editor, sem confirmação de entrega.
 - Segure para favoritar. A busca usa os nomes da coleção do Tylo. Não consulta o catálogo do WhatsApp ou GIPHY.
-- Abra Pacotes ou Tylo → Minhas figurinhas. Segure uma imagem para editar seu nome ou excluir. Selecione de 3 a 30 imagens e toque em Adicionar ao WhatsApp. Nomeie o pacote e confirme no WhatsApp. O máximo é dez pacotes.
-- Os arquivos ficam no armazenamento privado do Tylo. A partir de Continuar, o provedor de pacotes permite ao WhatsApp consultar os pacotes criados, inclusive se você cancelar a confirmação. Para retirar o acesso, exclua o pacote em Meus pacotes do WhatsApp. Isso não apaga cópias previamente compartilhadas. A inserção individual compartilha apenas a imagem escolhida por URI.
+- Abra Pacotes ou Tylo → Minhas figurinhas. Toque em uma imagem para editar, favoritar ou excluir. Para montar um pacote, toque em Selecionar, escolha de 3 a 30 imagens e toque em Adicionar ao WhatsApp. Nomeie o pacote e confirme no WhatsApp. O máximo é dez pacotes.
+- Os arquivos ficam no armazenamento privado do Tylo. A partir de Continuar, o provedor de pacotes permite ao WhatsApp consultar os pacotes criados, inclusive se você cancelar a confirmação. Para retirar o acesso, exclua o pacote na aba Pacotes. Isso não apaga cópias previamente compartilhadas. A inserção individual compartilha apenas a imagem escolhida por URI.
 - Teste no aparelho com três fotos em retrato e paisagem, uma imagem transparente, busca, favoritas, remoção e importação do pacote. Confira o teclado em um campo de senha e em um campo sem suporte a imagens.
 
 Referências: https://github.com/WhatsApp/stickers/tree/main/Android e https://developer.android.com/develop/ui/views/touch-and-input/image-keyboard
@@ -93,3 +93,7 @@ Para conferir no aparelho, alterne o tema e volte à tela inicial, ajuste o tama
 O Dita agora se chama Tylo. O pacote br.dita, os dados locais e as preferências foram mantidos. Atualize sem desinstalar a versão anterior.
 
 Em Toque e gestos, ative Vibrar ao tocar e Personalizar intensidade. Deslize entre Muito fraca e Muito forte para sentir cada nível ou use Testar vibração. A duração é configurada separadamente. Ao personalizar só a intensidade, o pulso usa 22 ms. Sem controle de amplitude, a duração varia de 50% a 150% do tempo escolhido. Desative as duas personalizações para voltar à resposta do Android.
+
+## 2.1 · Minhas figurinhas
+
+Use + para criar figurinhas da galeria. Confira o recorte antes de salvar. Toque na figurinha para editar e confirme as alterações em Salvar. Cancelar descarta alterações de nome e favorito. A busca filtra a aba atual. A seleção para o WhatsApp permanece ao alternar entre Todas e Favoritas. Em Pacotes, toque num pacote para revisar as imagens, reenviar ou excluir.

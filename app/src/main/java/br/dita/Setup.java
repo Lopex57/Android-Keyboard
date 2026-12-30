@@ -119,7 +119,7 @@ public class Setup extends Activity {
   entry(R.drawable.swap,"Trocar teclado","",()->getSystemService(InputMethodManager.class).showInputMethodPicker());
   entry(R.drawable.keys,"Teclados do Android","",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
   entry(R.drawable.privacy,"Privacidade","",()->go("privacy"));
-  TextView version=text("Tylo 2.0  ·  Digite no seu ritmo.",13,muted);
+  TextView version=text("Tylo 2.1  ·  Digite no seu ritmo.",13,muted);
   version.setGravity(Gravity.CENTER);version.setPadding(0,dp(20),0,dp(8));root.addView(version);
  }
  void testField(){
