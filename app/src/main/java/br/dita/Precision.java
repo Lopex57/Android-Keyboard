@@ -38,4 +38,22 @@ final class Precision {
   }
   return result;
  }
+ // A short-lived sample contains coordinates only. Persist aggregate offsets per half.
+ static final class Sample {
+  final float px,py;
+  final int col,row;
+  final long time;
+  boolean deleted;
+  Sample(char raw,float dx,float dy,char chosen,long time){
+   px=x(raw)+dx;py=y(raw)+dy;col=Math.round(2*x(chosen));row=y(chosen);this.time=time;
+  }
+  boolean replacement(char next,long now){
+   float tx=x(next),ty=y(next);
+   return deleted&&now>=time&&now-time<=1500&&(col!=2*tx||row!=ty)
+     &&Math.abs(col/2f-tx)<=1&&Math.abs(row-ty)<=1&&Math.hypot(px-tx,py-ty)<.85;
+  }
+ }
+ static float adapt(float old,float error){
+  return clamp(.82f*old+.18f*clamp(error,.24f),.13f);
+ }
 }

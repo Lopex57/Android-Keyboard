@@ -17,6 +17,15 @@ class Checks {
   copy.corner(false,false,-5,-5);assert copy.right-copy.left>.099f;
   copy.size=20;assert copy.edge()==96;copy.size=50;assert copy.edge()==240;
   copy.size=200;assert copy.edge()==480;
+  Precision.Sample tap=new Precision.Sample('s',-.4f,0,'s',100);
+  assert !tap.replacement('a',300);
+  tap.deleted=true;
+  assert tap.replacement('a',400)&&!tap.replacement('a',1800);
+  assert !tap.replacement('s',400)&&!tap.replacement('p',400);
+  float bias=0;
+  for(int n=0;n<100;n++)bias=Precision.adapt(bias,.6f);
+  assert bias>0&&bias<=.13f;
+  assert Precision.choose('s',-.45f-bias,0,1,1,1)=='a';
   assert Typing.accents("A").contains("Ã");
   assert Typing.accents("e").contains("ê");
   assert Typing.accents("z").isEmpty();

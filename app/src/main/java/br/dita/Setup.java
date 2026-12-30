@@ -125,7 +125,7 @@ public class Setup extends Activity {
   entry(R.drawable.swap,"Trocar teclado","",()->getSystemService(InputMethodManager.class).showInputMethodPicker());
   entry(R.drawable.keys,"Teclados do Android","",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
   entry(R.drawable.privacy,"Privacidade","",()->go("privacy"));
-  TextView version=text("Tylo 2.5  ·  Digite no seu ritmo.",13,muted);
+  TextView version=text("Tylo 2.6  ·  Digite no seu ritmo.",13,muted);
   version.setGravity(Gravity.CENTER);version.setPadding(0,dp(20),0,dp(8));root.addView(version);
  }
  void testField(){
@@ -190,6 +190,13 @@ public class Setup extends Activity {
   toggle("precise","Reconhecimento inteligente");
   toggle("motion","Compensação de movimento");
   slider("sensitivity","Sensibilidade",0,2,1);
+  section("Aprendizado local");
+  toggle("adaptive","Adaptação à digitação");
+  button("Redefinir aprendizado",false,()->{
+   getSharedPreferences("touch_offsets",0).edit().clear().apply();
+   Toast.makeText(this,"Aprendizado redefinido",Toast.LENGTH_SHORT).show();
+  });
+  note("Correções rápidas e repetidas ajustam o toque. Só são salvos deslocamentos médios e contagens neste aparelho.");
   note("O reconhecimento compara letras vizinhas nos toques de borda. Desative para usar as áreas fixas. Os demais ajustes dependem dele.");
   testField();
  }
