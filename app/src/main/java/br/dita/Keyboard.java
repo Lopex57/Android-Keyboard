@@ -14,6 +14,52 @@ public class Keyboard extends InputMethodService {
  LinearLayout box;
  TextView status;
  boolean shift,caps,secret;
+ long lastSpace;
+ String accents="";
+ boolean prose;
+ String before(int count){
+  InputConnection ic=getCurrentInputConnection();
+  CharSequence s=ic==null||secret?null:ic.getTextBeforeCursor(count,0);
+  return s==null?"":s.toString();
+ }
+ void space(){
+  InputConnection ic=getCurrentInputConnection();
+  if(ic==null)return;
+  long now=android.os.SystemClock.uptimeMillis();
+  if(prose&&lastSpace!=0&&Typing.period(before(2),now-lastSpace)&&ic.getSelectedText(0)==null){
+   ic.beginBatchEdit();
+   try{if(ic.deleteSurroundingText(1,0))insert(". ");}
+   finally{ic.endBatchEdit();}
+   return;
+  }
+  insert(" ");
+  lastSpace=now;
+ }
+ void slide(TextView bar){
+  bar.setOnTouchListener(new View.OnTouchListener(){
+   float origin;
+   boolean moved;
+   public boolean onTouch(View view,MotionEvent event){
+    float x=event.getRawX();
+    switch(event.getActionMasked()){
+     case MotionEvent.ACTION_DOWN:origin=x;moved=false;view.setPressed(true);break;
+     case MotionEvent.ACTION_MOVE:
+      int step=dp(14);
+      int delta=(int)((x-origin)/step);
+      if(delta!=0){
+       moved=true;lastSpace=0;cancel();
+       for(int i=0;i<Math.abs(delta);i++)
+        sendDownUpKeyEvents(delta>0?KeyEvent.KEYCODE_DPAD_RIGHT:KeyEvent.KEYCODE_DPAD_LEFT);
+       origin+=delta*step;
+      }
+      break;
+     case MotionEvent.ACTION_UP:view.setPressed(false);if(!moved)view.performClick();break;
+     case MotionEvent.ACTION_CANCEL:view.setPressed(false);break;
+    }
+    return true;
+   }
+  });
+ }
  int page;
  SpeechRecognizer voice;
  int dp(int x){return Math.round(x*getResources().getDisplayMetrics().density);}
@@ -34,6 +80,10 @@ public class Keyboard extends InputMethodService {
    variation==TYPE_TEXT_VARIATION_WEB_PASSWORD||variation==TYPE_TEXT_VARIATION_VISIBLE_PASSWORD))
    ||(type==TYPE_CLASS_NUMBER&&variation==TYPE_NUMBER_VARIATION_PASSWORD);
   page=type==TYPE_CLASS_NUMBER||type==TYPE_CLASS_PHONE?1:0;
+  prose=!secret&&type==TYPE_CLASS_TEXT&&(variation==0||variation==TYPE_TEXT_VARIATION_SHORT_MESSAGE||
+    variation==TYPE_TEXT_VARIATION_LONG_MESSAGE||variation==TYPE_TEXT_VARIATION_WEB_EDIT_TEXT)&&
+    (e.inputType&TYPE_TEXT_FLAG_NO_SUGGESTIONS)==0;
+  accents="";lastSpace=0;
   caps=false;
   shift=!secret&&e.initialSelStart==0&&(e.inputType&TYPE_TEXT_FLAG_CAP_SENTENCES)!=0;
   render();
@@ -79,22 +129,34 @@ public class Keyboard extends InputMethodService {
   t.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x44ffffff),bg,null));
   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,weight);
   int m=dp(2);lp.setMargins(m,dp(toolbar?6:3),m,dp(toolbar?6:3));r.addView(t,lp);
-  if(action!=null)t.setOnClickListener(v->action.run());
+  if(action!=null)t.setOnClickListener(v->{v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);action.run();});
   return t;
  }
  void letters(LinearLayout r,String line){
   for(char c:line.toCharArray()){
    String s=String.valueOf(shift&&page!=1?Character.toUpperCase(c):c);
-   key(r,s,1,false,()->insert(s));
+   TextView letter=key(r,s,1,false,()->insert(s));
+   String variants=Typing.accents(s);
+   if(!variants.isEmpty())letter.setOnLongClickListener(v->{
+    cancel();accents=variants;render();return true;
+   });
   }
  }
  void render(){
   if(box==null)return;
   box.removeAllViews();
   LinearLayout r=row();
+  if(!accents.isEmpty()){
+   for(char option:accents.toCharArray()){
+    String choice=String.valueOf(option);
+    key(r,choice,1,false,()->{accents="";insert(choice);render();});
+   }
+   key(r,"×",1,false,()->{accents="";render();});
+  }else{
   key(r,"Trocar",1.4f,false,()->{cancel();getSystemService(InputMethodManager.class).showInputMethodPicker();});
   status=key(r,voice!=null?"Ouvindo…":secret?"Senha":"Português (BR)",6.2f,false,null);
   if(!secret)key(r,voice==null?"Ditar":"Cancelar",2.4f,voice!=null,()->{if(voice==null)listen();else cancel();});
+  }
   letters(row(),page==1?"1234567890":page==2?"áàâãéêíóôõ":"qwertyuiop");
   letters(row(),page==1?"@#$%&-+()/":page==2?"úüçñèìòù":"asdfghjklç");
   r=row();
@@ -112,7 +174,7 @@ public class Keyboard extends InputMethodService {
   key(r,page==1?"ABC":"?123",1.6f,false,()->{page=page==1?0:1;render();});
   key(r,page==2?"ABC":"áê",1.2f,false,()->{page=page==2?0:2;render();});
   letters(r,",");
-  key(r,"espaço",3.8f,false,()->insert(" "));
+  slide(key(r,"espaço",3.8f,false,this::space));
   letters(r,".");
   key(r,"Enter",2.4f,true,this::enter);
  }
@@ -127,6 +189,7 @@ public class Keyboard extends InputMethodService {
   }
  }
  void erase(){
+  lastSpace=0;
   cancel();
   InputConnection ic=getCurrentInputConnection();
   if(ic==null)return;
@@ -135,6 +198,8 @@ public class Keyboard extends InputMethodService {
   else if(!ic.deleteSurroundingTextInCodePoints(1,0))sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL);
  }
  void insert(String s){
+  lastSpace=0;
+  if(!accents.isEmpty()){accents="";render();}
   cancel();
   InputConnection ic=getCurrentInputConnection();
   if(ic!=null)ic.commitText(s,1);
