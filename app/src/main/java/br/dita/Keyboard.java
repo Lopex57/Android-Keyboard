@@ -12,6 +12,25 @@ import static android.text.InputType.*;
 
 public class Keyboard extends InputMethodService {
  LinearLayout box;
+ Appearance colors;
+ int rowHeight,keyboardWidth;
+ void applyAppearance(){
+  android.content.res.Configuration config=getResources().getConfiguration();
+  boolean night=(config.uiMode&android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES;
+  colors=new Appearance(prefs().getString("theme","dark"),night);
+  rowHeight=Appearance.row(prefs().getInt("height",52),config.orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE);
+  keyboardWidth=prefs().getInt("width",100);
+  box.setBackgroundColor(colors.background);
+  resize(box.getWidth());
+ }
+ void resize(int width){
+  int margin=dp(5)+Appearance.inset(width,keyboardWidth,dp(300));
+  box.setPadding(margin,dp(3),margin,dp(9));
+ }
+ public void onConfigurationChanged(android.content.res.Configuration config){
+  super.onConfigurationChanged(config);
+  if(box!=null&&isInputViewShown())render();
+ }
  TextView status;
  boolean shift,caps,secret;
  android.content.SharedPreferences prefs(){return getSharedPreferences("dita",MODE_PRIVATE);}
@@ -73,12 +92,12 @@ public class Keyboard extends InputMethodService {
   if(!word.isEmpty()){
    for(String suggestion:Typing.suggest(word,prefs().getString("words",""))){
     TextView t=candidates[count++];
-    t.setText(suggestion);t.setTextColor(0xfffafafa);t.setEnabled(true);t.setVisibility(View.VISIBLE);
+    t.setText(suggestion);t.setTextColor(colors.text);t.setEnabled(true);t.setVisibility(View.VISIBLE);
    }
   }
   if(count==0){
    TextView label=candidates[count++];
-   label.setText("Português (BR)");label.setTextColor(0xffc2c2c6);
+   label.setText("Português (BR)");label.setTextColor(colors.muted);
    label.setEnabled(false);label.setVisibility(View.VISIBLE);
   }
   while(count<candidates.length)candidates[count++].setVisibility(View.GONE);
@@ -149,7 +168,7 @@ public class Keyboard extends InputMethodService {
   }else key(controls,"Configure os atalhos em Ajustes",1,false,null);
   ScrollView scroll=new ScrollView(this);
   LinearLayout list=new LinearLayout(this);list.setOrientation(1);
-  scroll.addView(list);box.addView(scroll,-1,dp(getResources().getConfiguration().orientation==2?114:156));
+  scroll.addView(list);box.addView(scroll,-1,3*dp(rowHeight));
   if(panel==2){
    if(history.isEmpty())key(itemRow(list),"Itens duram 1 h. ★ mantém na sessão.",1,false,null);
    for(Clip item:history){
@@ -169,7 +188,7 @@ public class Keyboard extends InputMethodService {
   }
  }
  LinearLayout itemRow(LinearLayout list){
-  LinearLayout r=new LinearLayout(this);list.addView(r,-1,dp(48));return r;
+  LinearLayout r=new LinearLayout(this);list.addView(r,-1,dp(rowHeight));return r;
  }
  void pasteKey(LinearLayout r,String label,String value){
   TextView button=key(r,"Texto",6,false,()->{if(!secret){panel=0;insert(value);render();}});
@@ -240,11 +259,15 @@ public class Keyboard extends InputMethodService {
  int dp(int x){return Math.round(x*getResources().getDisplayMetrics().density);}
  public boolean onEvaluateFullscreenMode(){return false;}
  public View onCreateInputView(){
-  box=new LinearLayout(this);
+  box=new LinearLayout(this){
+   protected void onSizeChanged(int w,int h,int oldWidth,int oldHeight){
+    super.onSizeChanged(w,h,oldWidth,oldHeight);
+    if(w!=oldWidth&&this==box)resize(w);
+   }
+  };
   box.setOrientation(1);
   box.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-  box.setBackgroundColor(0xff000000);
-  box.setPadding(dp(5),dp(3),dp(5),dp(9));
+  applyAppearance();
   return box;
  }
  public void onStartInput(EditorInfo e,boolean restarting){
@@ -279,8 +302,7 @@ public class Keyboard extends InputMethodService {
  public void onDestroy(){cancel();clearBar();timer.removeCallbacksAndMessages(null);history.clear();super.onDestroy();}
  LinearLayout row(){
   LinearLayout r=new LinearLayout(this);
-  int h=Typing.height(prefs().getInt("height",52),getResources().getConfiguration().orientation==2);
-  box.addView(r,-1,dp(h));
+  box.addView(r,-1,dp(rowHeight));
   return r;
  }
  // Feedback starts on contact. Android still arbitrates click, cancellation and long press.
@@ -298,12 +320,12 @@ public class Keyboard extends InputMethodService {
   boolean bar=row==box.getChildAt(0)||row==suggestions;
   boolean contrast=prefs().getBoolean("contrast",false);
   GradientDrawable face=new GradientDrawable();
-  int fill=selected?0xfffafafa:contrast?0xff303030:utility?0xff303032:0xff1b1b1d;
-  if(bar&&!selected&&!utility)fill=0xff000000;
+  int fill=selected?colors.accent:contrast?(colors.light?colors.normal:colors.utility):utility?colors.utility:colors.normal;
+  if(bar&&!selected&&!utility)fill=colors.background;
   face.setColor(new android.content.res.ColorStateList(
    new int[][]{new int[]{android.R.attr.state_pressed},new int[0]},
-   new int[]{selected?0xffbdbdbd:contrast?0xff555555:0xff59595f,fill}));
-  if(!selected&&contrast&&action!=null)face.setStroke(dp(1),0xffbbbbbb);
+   new int[]{selected?colors.activePressed:colors.pressed,fill}));
+  if(!selected&&contrast&&action!=null)face.setStroke(dp(1),colors.outline);
   face.setCornerRadius(dp(bar?(selected?10:28):prefs().getInt("radius",10)));
   int vertical=dp(bar?5:3);
   view.setBackground(new android.graphics.drawable.InsetDrawable(face,dp(2),vertical,dp(2),vertical));
@@ -320,7 +342,7 @@ public class Keyboard extends InputMethodService {
   ImageButton button=new ImageButton(this,null,0);
   button.setImageResource(resource);
   button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-  button.setColorFilter(selected?0xff101010:0xfffafafa);
+  button.setColorFilter(selected?colors.onAccent:colors.text);
   button.setContentDescription(label);
   mount(row,button,weight,selected,true,action);
   return button;
@@ -335,10 +357,10 @@ public class Keyboard extends InputMethodService {
   t.setSingleLine();
   t.setIncludeFontPadding(false);
   t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-  t.setTextColor(selected?0xff101010:space||action==null?0xffc2c2c6:0xfffafafa);
+  t.setTextColor(selected?colors.onAccent:space||action==null?colors.muted:colors.text);
   int size=label.length()==1?prefs().getInt("size",21):space?14:15;
   t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,size);
-  if(label.length()>1&&action!=null&&panel!=1)
+  if((label.length()>1&&action!=null&&panel!=1)||(label.length()==1&&panel==0))
    t.setAutoSizeTextTypeUniformWithConfiguration(10,size,1,android.util.TypedValue.COMPLEX_UNIT_DIP);
   if(selected)t.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
   mount(row,t,weight,selected,utility,action);
@@ -356,6 +378,7 @@ public class Keyboard extends InputMethodService {
  }
  void render(){
   if(box==null)return;
+  applyAppearance();
   vibrateOnPress=enabled("buzz");
   clearBar();
   box.removeAllViews();suggestions=null;
