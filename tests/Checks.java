@@ -77,6 +77,11 @@ class Checks {
   assert Appearance.cursorSteps(-28,2,14,8,false)==-2;
   assert Appearance.cursorSteps(14,22,14,8,true)==1;
   assert Math.abs(2*Appearance.EDGE+2+Appearance.SPACE-10)<0.001;
+  assert EmojiCatalog.find("").size()==80;
+  assert EmojiCatalog.find(" CORACAO ").size()>=6;
+  assert EmojiCatalog.find("cafe").get(0).symbol.equals("☕");
+  assert EmojiCatalog.find("foguete").get(0).symbol.equals("🚀");
+  assert EmojiCatalog.find("zzzz").isEmpty();
   System.out.println("OK");
  }
 }
