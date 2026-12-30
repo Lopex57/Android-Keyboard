@@ -1,6 +1,11 @@
 package br.dita;
 class Checks {
  public static void main(String[] args){
+  for(String row:Precision.ROWS)for(char c:row.toCharArray())assert Precision.choose(c,0,0,1,1,2)==c;
+  assert Precision.choose('a',.49f+Precision.motion(.21f),0,1,1,1)=='s';
+  assert Precision.choose('a',.49f,0,1,1,1)=='a';
+  assert Precision.choose('a',.525f,0,1,1,0)=='a';
+  assert Precision.choose('a',.525f,0,1,1,2)=='s';
   StickerCrop crop=new StickerCrop();
   assert crop.edge()==480;
   crop.corner(true,true,.2f,.3f);crop.corner(false,false,.9f,.8f);

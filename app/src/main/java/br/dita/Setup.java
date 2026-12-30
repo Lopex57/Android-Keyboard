@@ -125,7 +125,7 @@ public class Setup extends Activity {
   entry(R.drawable.swap,"Trocar teclado","",()->getSystemService(InputMethodManager.class).showInputMethodPicker());
   entry(R.drawable.keys,"Teclados do Android","",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
   entry(R.drawable.privacy,"Privacidade","",()->go("privacy"));
-  TextView version=text("Tylo 2.4  ·  Digite no seu ritmo.",13,muted);
+  TextView version=text("Tylo 2.5  ·  Digite no seu ritmo.",13,muted);
   version.setGravity(Gravity.CENTER);version.setPadding(0,dp(20),0,dp(8));root.addView(version);
  }
  void testField(){
@@ -184,12 +184,23 @@ public class Setup extends Activity {
   toggle("hold","Acentos ao segurar");
   testField();
  }
+ void precision(){
+  heading("Precisão do toque");
+  section("Reconhecimento");
+  toggle("precise","Reconhecimento inteligente");
+  toggle("motion","Compensação de movimento");
+  slider("sensitivity","Sensibilidade",0,2,1);
+  note("O reconhecimento compara letras vizinhas nos toques de borda. Desative para usar as áreas fixas. Os demais ajustes dependem dele.");
+  testField();
+ }
  void typing(){
   heading("Digitação");
   section("Ao escrever");
   toggle("auto","Correção automática");
   toggle("suggest","Sugestões de palavras");
   toggle("period","Ponto com dois espaços");
+  section("Precisão");
+  entry(R.drawable.touch,"Precisão do toque","",()->go("precision"));
   section("Personalização");
   entry(R.drawable.book,"Dicionário pessoal","",()->go("words"));
   entry(R.drawable.bolt,"Atalhos de texto","",()->go("shortcuts"));
@@ -295,6 +306,7 @@ public class Setup extends Activity {
   if(current.equals("system"))note("Acompanha o tema do Android.");
  }
  String caption(String id,int n){
+  if(id.equals("sensitivity"))return new String[]{"Baixa","Equilibrada","Alta"}[n];
   if(id.equals("height"))return Math.round(n*100f/52)+"%";
   return n+(id.equals("width")?"%":" dp");
  }
@@ -420,6 +432,7 @@ public class Setup extends Activity {
    case "look":look();break;
    case "voice":voice();break;
    case "touch":touch();break;
+   case "precision":precision();break;
    case "typing":typing();break;
    case "privacy":privacy();break;
    case "words":case "shortcuts":editor(screen.equals("shortcuts"));break;
