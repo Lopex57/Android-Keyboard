@@ -31,7 +31,7 @@ public class Setup extends Activity {
  }
  void field(String id,String title,String hint){
   label(title,16,-1).setPadding(0,dp(18),0,dp(6));
-  EditText edit=new EditText(this);edit.setHint(hint);edit.setText(prefs().getString(id,""));
+  EditText edit=new EditText(this);edit.setHint(hint);edit.setText(prefs().getString(id,id.equals("shortcuts")?"/oi=Olá, tudo bem?":""));
   edit.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
   edit.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(3000)});
   box.addView(edit);
@@ -53,11 +53,12 @@ public class Setup extends Activity {
   toggle("auto","Correção automática");
   toggle("suggest","Sugestões");
   field("words","Dicionário pessoal","Separe as palavras por vírgula");
+  field("shortcuts","Atalhos · um por linha","/oi=Olá, tudo bem?");
   label("Teste o teclado",21,-1).setPadding(0,dp(36),0,dp(8));
   EditText test=new EditText(this);test.setHint("Digite ou toque em Ditar");test.setMinLines(3);test.setSaveEnabled(false);
   test.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
   test.setBackgroundColor(0xff191919);test.setPadding(dp(14),dp(12),dp(14),dp(12));box.addView(test);
-  label("Faça uma pausa para inserir a frase. Use Enter para começar outra linha.\n\nO microfone é opcional. O Dita não salva o texto. O serviço de voz do Android pode processar o áudio online.",15,0xffbbbbbb).setPadding(0,dp(20),0,0);
+  label("Faça uma pausa para inserir a frase. Use Enter para começar outra linha.\n\nO microfone é opcional. O histórico importado fica em memória. Atalhos e palavras pessoais ficam no aparelho. O serviço de voz do Android pode processar o áudio online.",15,0xffbbbbbb).setPadding(0,dp(20),0,0);
  }
  public void onResume(){
   super.onResume();

@@ -48,6 +48,104 @@ public class Keyboard extends InputMethodService {
  }
  long lastSpace;
  String accents="";
+ int panel;
+ final java.util.ArrayList<Clip> history=new java.util.ArrayList<>();
+ final android.os.Handler timer=new android.os.Handler(android.os.Looper.getMainLooper());
+ static final class Clip {
+  String text;
+  boolean pinned;
+  long until;
+  Clip(String s){text=s;until=android.os.SystemClock.elapsedRealtime()+3600000;}
+ }
+ void expire(){
+  long now=android.os.SystemClock.elapsedRealtime();
+  history.removeIf(item->!item.pinned&&item.until<=now);
+ }
+ void importClip(){
+  if(secret)return;
+  android.content.ClipData data=getSystemService(android.content.ClipboardManager.class).getPrimaryClip();
+  if(data==null||data.getItemCount()==0){message("Nada para importar");return;}
+  android.os.PersistableBundle extras=data.getDescription().getExtras();
+  if(extras!=null&&extras.getBoolean("android.content.extra.IS_SENSITIVE",false)){
+   message("Conteúdo sensível");return;
+  }
+  CharSequence text=data.getItemAt(0).getText();
+  if(text==null||text.length()==0||text.length()>4000){message("Use texto de até 4000 caracteres");return;}
+  expire();
+  for(Clip item:history)if(item.text.contentEquals(text))return;
+  if(history.size()>=10){message("Remova um item para liberar espaço");return;}
+  history.add(0,new Clip(text.toString()));
+  scheduleExpiry();render();
+ }
+ void scheduleExpiry(){
+  timer.postDelayed(()->{expire();if(panel==2)render();},3600100);
+ }
+ void toolsPanel(){
+  LinearLayout nav=row();
+  key(nav,"ABC",1,false,()->{panel=0;render();});
+  key(nav,"Emojis",1.4f,panel==1,()->{panel=1;render();});
+  key(nav,"Colar",1.3f,panel==2,()->{panel=2;render();});
+  key(nav,"Atalhos",1.5f,panel==3,()->{panel=3;render();});
+  key(nav,"Ajustes",1.4f,false,()->startActivity(new Intent(this,Setup.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
+  if(panel==1){
+   for(String line:new String[]{"😀 😂 🤣 😊 😍 🥰 😘 😎","🤔 😢 😭 😅 🙃 😴 😡 🥳","👍 👎 👏 🙌 🙏 🤝 💪 👀","❤️ 💙 ✨ 🔥 🎉 ✅ 🚀 💡"}){
+    LinearLayout r=row();
+    for(String emoji:line.split(" "))key(r,emoji,1,false,()->insert(emoji)).setTextSize(22);
+   }
+   return;
+  }
+  LinearLayout controls=row();
+  if(panel==2){
+   expire();
+   key(controls,"Importar texto",2,true,this::importClip);
+   key(controls,"Limpar tudo",2,false,()->{history.clear();render();});
+  }else key(controls,"Configure os atalhos em Ajustes",1,false,null);
+  ScrollView scroll=new ScrollView(this);
+  LinearLayout list=new LinearLayout(this);list.setOrientation(1);
+  scroll.addView(list);box.addView(scroll,-1,dp(getResources().getConfiguration().orientation==2?114:156));
+  if(panel==2){
+   if(history.isEmpty())key(itemRow(list),"Itens duram 1 h. ★ mantém na sessão.",1,false,null);
+   for(Clip item:history){
+    LinearLayout r=itemRow(list);
+    key(r,item.pinned?"★":"☆",1,false,()->{
+     item.pinned=!item.pinned;
+     if(!item.pinned){item.until=android.os.SystemClock.elapsedRealtime()+3600000;scheduleExpiry();}
+     render();
+    });
+    pasteKey(r,item.text,item.text);
+    key(r,"×",1,false,()->{history.remove(item);render();});
+   }
+  }else{
+   for(java.util.Map.Entry<String,String> e:shortcuts().entrySet())
+    pasteKey(itemRow(list),e.getKey()+"   "+e.getValue(),e.getValue());
+  }
+ }
+ LinearLayout itemRow(LinearLayout list){
+  LinearLayout r=new LinearLayout(this);list.addView(r,-1,dp(48));return r;
+ }
+ void pasteKey(LinearLayout r,String label,String value){
+  TextView button=key(r,"Texto",6,false,()->{if(!secret){panel=0;insert(value);render();}});
+  button.setText(label);button.setEllipsize(android.text.TextUtils.TruncateAt.END);
+ }
+ java.util.Map<String,String> shortcuts(){
+  return Typing.shortcuts(prefs().getString("shortcuts","/oi=Olá, tudo bem?"));
+ }
+ boolean expand(){
+  if(!prose)return false;
+  InputConnection ic=getCurrentInputConnection();
+  if(ic==null||ic.getSelectedText(0)!=null)return false;
+  String prefix=before(40);
+  int start=prefix.lastIndexOf('/');
+  if(start<0||start>0&&!Character.isWhitespace(prefix.charAt(start-1)))return false;
+  String trigger=prefix.substring(start);
+  String value=shortcuts().get(trigger);
+  if(value==null)return false;
+  ic.beginBatchEdit();
+  try{
+   if(!ic.deleteSurroundingText(trigger.length(),0))return false;
+   insert(value+" ");return true;
+  }finally{ic.endBatchEdit();}
+ }
  boolean prose;
  String before(int count){
   InputConnection ic=getCurrentInputConnection();
@@ -64,6 +162,7 @@ public class Keyboard extends InputMethodService {
    finally{ic.endBatchEdit();}
    return;
   }
+  if(expand())return;
   String w=currentWord();
   String fixed=Typing.correct(w,prefs().getString("words",""));
   if(!enabled("auto")||fixed.equals(w)||!replace(w,fixed+" "))insert(" ");
@@ -114,6 +213,7 @@ public class Keyboard extends InputMethodService {
    variation==TYPE_TEXT_VARIATION_WEB_PASSWORD||variation==TYPE_TEXT_VARIATION_VISIBLE_PASSWORD))
    ||(type==TYPE_CLASS_NUMBER&&variation==TYPE_NUMBER_VARIATION_PASSWORD);
   page=type==TYPE_CLASS_NUMBER||type==TYPE_CLASS_PHONE?1:0;
+  panel=0;
   prose=!secret&&type==TYPE_CLASS_TEXT&&(variation==0||variation==TYPE_TEXT_VARIATION_SHORT_MESSAGE||
     variation==TYPE_TEXT_VARIATION_LONG_MESSAGE||variation==TYPE_TEXT_VARIATION_WEB_EDIT_TEXT)&&
     (e.inputType&TYPE_TEXT_FLAG_NO_SUGGESTIONS)==0;
@@ -124,7 +224,7 @@ public class Keyboard extends InputMethodService {
  }
  public void onFinishInputView(boolean finishing){cancel();super.onFinishInputView(finishing);}
  public void onFinishInput(){cancel();super.onFinishInput();}
- public void onDestroy(){cancel();super.onDestroy();}
+ public void onDestroy(){timer.removeCallbacksAndMessages(null);history.clear();cancel();super.onDestroy();}
  LinearLayout row(){
   LinearLayout r=new LinearLayout(this);
   box.addView(r,-1,dp(getResources().getConfiguration().orientation==2?38:52));
@@ -178,7 +278,8 @@ public class Keyboard extends InputMethodService {
  }
  void render(){
   if(box==null)return;
-  box.removeAllViews();
+  box.removeAllViews();suggestions=null;
+  if(panel!=0&&!secret){toolsPanel();return;}
   LinearLayout r=row();
   if(!accents.isEmpty()){
    for(char option:accents.toCharArray()){
@@ -188,7 +289,11 @@ public class Keyboard extends InputMethodService {
    key(r,"×",1,false,()->{accents="";render();});
   }else{
   key(r,"Trocar",1.4f,false,()->{cancel();getSystemService(InputMethodManager.class).showInputMethodPicker();});
-  status=key(r,voice!=null?"Ouvindo…":secret?"Senha":"Português (BR)",6.2f,false,null);
+  if(!secret&&voice==null){
+   TextView menu=key(r,"•••",1.3f,false,()->{panel=1;render();});
+   menu.setContentDescription("Emojis, área de transferência e atalhos");
+  }
+  status=key(r,voice!=null?"Ouvindo…":secret?"Senha":"Português (BR)",4.9f,false,null);
   if(!secret)key(r,voice==null?"Ditar":"Cancelar",2.4f,voice!=null,()->{if(voice==null)listen();else cancel();});
   }
   suggestions=prose&&enabled("suggest")?row():null;

@@ -2,6 +2,16 @@ package br.dita;
 import java.util.Locale;
 
 final class Typing {
+ static java.util.Map<String,String> shortcuts(String lines){
+  java.util.Map<String,String> result=new java.util.LinkedHashMap<>();
+  for(String line:lines.split("\n")){
+   int separator=line.indexOf('=');
+   if(separator<2)continue;
+   String name=line.substring(0,separator).trim(),value=line.substring(separator+1).trim();
+   if(name.matches("/[a-zA-Z0-9_]{1,30}")&&!value.isEmpty())result.put(name,value);
+  }
+  return result;
+ }
  static String word(String prefix){
   int i=prefix.length();
   while(i>0&&Character.isLetter(prefix.charAt(i-1)))i--;
