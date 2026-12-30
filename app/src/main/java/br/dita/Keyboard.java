@@ -217,7 +217,7 @@ public class Keyboard extends InputMethodService {
    public boolean onTouch(View view,MotionEvent event){
     float x=event.getRawX();
     switch(event.getActionMasked()){
-     case MotionEvent.ACTION_DOWN:origin=x;moved=false;view.setPressed(true);break;
+     case MotionEvent.ACTION_DOWN:origin=x;moved=false;press(view);break;
      case MotionEvent.ACTION_MOVE:
       int step=dp(prefs().getInt("step",14));
       int delta=(int)((x-origin)/step);
@@ -283,6 +283,16 @@ public class Keyboard extends InputMethodService {
   box.addView(r,-1,dp(h));
   return r;
  }
+ // Feedback starts on contact. Android still arbitrates click, cancellation and long press.
+ private boolean vibrateOnPress;
+ private void press(View view){
+  view.setPressed(true);
+  if(vibrateOnPress)view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+ }
+ private final View.OnTouchListener feedback=(view,event)->{
+  if(event.getActionMasked()==MotionEvent.ACTION_DOWN)press(view);
+  return false;
+ };
  // Draw the gap inside the button so taps between key faces still register.
  void mount(LinearLayout row,View view,float weight,boolean selected,boolean utility,Runnable action){
   boolean bar=row==box.getChildAt(0)||row==suggestions;
@@ -290,19 +300,21 @@ public class Keyboard extends InputMethodService {
   GradientDrawable face=new GradientDrawable();
   int fill=selected?0xfffafafa:contrast?0xff303030:utility?0xff303032:0xff1b1b1d;
   if(bar&&!selected&&!utility)fill=0xff000000;
-  face.setColor(fill);
+  face.setColor(new android.content.res.ColorStateList(
+   new int[][]{new int[]{android.R.attr.state_pressed},new int[0]},
+   new int[]{selected?0xffbdbdbd:contrast?0xff555555:0xff59595f,fill}));
   if(!selected&&contrast&&action!=null)face.setStroke(dp(1),0xffbbbbbb);
   face.setCornerRadius(dp(bar?(selected?10:28):prefs().getInt("radius",10)));
-  android.graphics.drawable.Drawable ripple=new android.graphics.drawable.RippleDrawable(
-    android.content.res.ColorStateList.valueOf(selected?0x33000000:0x44ffffff),face,null);
   int vertical=dp(bar?5:3);
-  view.setBackground(new android.graphics.drawable.InsetDrawable(ripple,dp(2),vertical,dp(2),vertical));
+  view.setBackground(new android.graphics.drawable.InsetDrawable(face,dp(2),vertical,dp(2),vertical));
   view.setPadding(dp(3),0,dp(3),0);
   row.addView(view,new LinearLayout.LayoutParams(0,-1,weight));
-  if(action!=null)view.setOnClickListener(v->{
-   if(enabled("buzz"))v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-   action.run();
-  });
+  if(action!=null){
+   view.setOnClickListener(v->action.run());
+   // A scroll through saved items should not vibrate for every touched row.
+   if(!(row.getParent() instanceof LinearLayout && row.getParent().getParent() instanceof ScrollView))
+    view.setOnTouchListener(feedback);
+  }
  }
  ImageButton icon(LinearLayout row,int resource,String label,float weight,boolean selected,Runnable action){
   ImageButton button=new ImageButton(this,null,0);
@@ -344,6 +356,7 @@ public class Keyboard extends InputMethodService {
  }
  void render(){
   if(box==null)return;
+  vibrateOnPress=enabled("buzz");
   clearBar();
   box.removeAllViews();suggestions=null;
   if(panel!=0&&!secret){toolsPanel();return;}
