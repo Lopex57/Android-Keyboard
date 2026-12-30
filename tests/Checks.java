@@ -15,6 +15,9 @@ class Checks {
   assert Typing.suggest("v","").size()==3;
   assert Typing.shortcuts("/ola=Bom dia\nruim\n/a=a=b").get("/a").equals("a=b");
   assert Typing.shortcuts("/oi=\nsem=valor").isEmpty();
+  assert Typing.join("!","Oi").equals(" Oi");
+  assert Typing.join(" ","Olá").equals("Olá");
+  assert Typing.join("a",",").equals(",");
   System.out.println("OK");
  }
 }

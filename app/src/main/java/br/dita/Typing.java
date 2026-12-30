@@ -12,6 +12,12 @@ final class Typing {
   }
   return result;
  }
+ static String join(String before,String result){
+  if(before.isEmpty()||result.isEmpty())return result;
+  char last=before.charAt(before.length()-1);
+  return (Character.isLetterOrDigit(last)||".!?,:;".indexOf(last)>=0)&&
+    Character.isLetterOrDigit(result.charAt(0))?" "+result:result;
+ }
  static String word(String prefix){
   int i=prefix.length();
   while(i>0&&Character.isLetter(prefix.charAt(i-1)))i--;
