@@ -1,6 +1,17 @@
 package br.dita;
 class Checks {
  public static void main(String[] args){
+  StickerCrop crop=new StickerCrop();
+  assert crop.edge()==480;
+  crop.corner(true,true,.2f,.3f);crop.corner(false,false,.9f,.8f);
+  assert crop.pixel(crop.left,800)==160 && crop.pixel(crop.bottom,1000)==800;
+  StickerCrop copy=new StickerCrop(crop);copy.move(1,-1);
+  assert copy.right==1 && copy.top==0 && crop.left==.2f;
+  copy.zoom(2);assert Math.abs(copy.right-copy.left-.35f)<.001f;
+  copy.zoom(.01f);assert copy.left>=0 && copy.right<=1 && copy.top>=0 && copy.bottom<=1;
+  copy.corner(false,false,-5,-5);assert copy.right-copy.left>.099f;
+  copy.size=20;assert copy.edge()==96;copy.size=50;assert copy.edge()==240;
+  copy.size=200;assert copy.edge()==480;
   assert Typing.accents("A").contains("Ã");
   assert Typing.accents("e").contains("ê");
   assert Typing.accents("z").isEmpty();
