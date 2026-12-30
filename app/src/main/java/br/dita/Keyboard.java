@@ -494,8 +494,10 @@ public class Keyboard extends InputMethodService {
   if(box==null)return;
   applyAppearance();
   int speed=TouchSpeed.mode(prefs().getBoolean(TouchSpeed.CUSTOM,false),prefs().getInt(TouchSpeed.KEY,TouchSpeed.DEFAULT));
+  int strength=TouchSpeed.strength(prefs().getBoolean(TouchSpeed.CUSTOM_STRENGTH,false),
+    prefs().getInt(TouchSpeed.STRENGTH,TouchSpeed.MEDIUM));
   if(!enabled("buzz"))pulse=null;
-  else if(pulse==null||pulse.level!=speed)pulse=new TouchPulse(this,speed);
+  else if(pulse==null||pulse.level!=speed||pulse.strength!=strength)pulse=new TouchPulse(this,speed,strength);
   clearBar();
   box.removeAllViews();suggestions=null;
   if(panel!=0&&!secret){toolsPanel();return;}
@@ -633,7 +635,7 @@ public class Keyboard extends InputMethodService {
  void listen(){
   if(secret||voice!=null)return;
   if(checkSelfPermission("android.permission.RECORD_AUDIO")!=0){
-   cancel();message("Autorize o microfone no app Dita.");
+   cancel();message("Autorize o microfone no app Tylo.");
    startActivity(new Intent(this,Setup.class).putExtra("screen","voice").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));return;
   }
   if(!SpeechRecognizer.isRecognitionAvailable(this)){cancel();message("Ative um serviço de voz no Android.");return;}

@@ -57,6 +57,24 @@ class Checks {
   assert StickerRules.asset(StickerRules.ids(""),"tray.png")==null;
   assert StickerRules.matches("Coração","coracao");
   assert !StickerRules.matches("Festa","gato");
+  assert TouchSpeed.strength(false,4)==TouchSpeed.SYSTEM;
+  assert TouchSpeed.strength(true,-1)==0 && TouchSpeed.strength(true,9)==4;
+  assert TouchSpeed.amplitude(4,true)==255;
+  assert TouchSpeed.amplitude(TouchSpeed.SYSTEM,true)==-1;
+  for(int speed=-1;speed<=TouchSpeed.max();speed++){
+   int base=speed==-1?22:TouchSpeed.duration(speed);
+   assert TouchSpeed.pulseMillis(speed,-1,false)==base;
+   int last=0,previous=0;
+   for(int strength=0;strength<=4;strength++){
+    int amplitude=TouchSpeed.amplitude(strength,true);
+    assert amplitude>last && amplitude<=255;
+    assert TouchSpeed.amplitude(strength,false)==-1;
+    assert TouchSpeed.pulseMillis(speed,strength,true)==base;
+    int fallback=TouchSpeed.pulseMillis(speed,strength,false);
+    assert fallback>previous && fallback<=48;
+    last=amplitude;previous=fallback;
+   }
+  }
   assert TouchSpeed.duration(TouchSpeed.DEFAULT)==22;
   for(int n=0;n<=TouchSpeed.max();n++){
    assert TouchSpeed.mode(false,n)==TouchSpeed.SYSTEM;
