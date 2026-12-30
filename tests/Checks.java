@@ -69,6 +69,14 @@ class Checks {
    assert TouchSpeed.label(n).endsWith(TouchSpeed.duration(n)+" ms");
    if(n>0)assert TouchSpeed.duration(n)<TouchSpeed.duration(n-1);
   }
+  assert Appearance.bottomPadding(9,0)==9;
+  assert Appearance.bottomPadding(9,48)==57;
+  assert Appearance.bottomPadding(9,24)==33;
+  assert Appearance.cursorSteps(10,0,14,8,false)==0;
+  assert Appearance.cursorSteps(15,23,14,8,false)==0;
+  assert Appearance.cursorSteps(-28,2,14,8,false)==-2;
+  assert Appearance.cursorSteps(14,22,14,8,true)==1;
+  assert Math.abs(2*Appearance.EDGE+2+Appearance.SPACE-10)<0.001;
   System.out.println("OK");
  }
 }

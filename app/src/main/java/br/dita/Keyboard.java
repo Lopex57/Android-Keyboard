@@ -23,9 +23,51 @@ public class Keyboard extends InputMethodService {
   box.setBackgroundColor(colors.background);
   resize(box.getWidth());
  }
+ int navigationBottom;
+ boolean systemRequiresSwitcher;
+
+ // The IME caption is separate from the phone's navigation and home gestures.
+ private void requestCleanFooter(){
+  if(android.os.Build.VERSION.SDK_INT<30||box==null)return;
+  WindowInsetsController controller=box.getWindowInsetsController();
+  if(controller!=null)controller.hide(WindowInsets.Type.captionBar());
+  box.requestApplyInsets();
+ }
+
+ // Android 16 callback. Keep the public signature when compiling with SDK 35.
+ public void onCustomImeSwitcherButtonRequestedVisible(boolean visible){
+  if(systemRequiresSwitcher==visible)return;
+  systemRequiresSwitcher=visible;
+  if(box!=null&&isInputViewShown())box.post(()->{if(isInputViewShown())render();});
+ }
+
+ @SuppressWarnings("deprecation")
+ void syncNavigation(View v,WindowInsets insets){
+  if(v!=box||insets==null)return;
+  int bottom;
+  if(android.os.Build.VERSION.SDK_INT>=30){
+   bottom=insets.getInsets(WindowInsets.Type.navigationBars()|
+     WindowInsets.Type.captionBar()|WindowInsets.Type.mandatorySystemGestures()).bottom;
+  }else bottom=insets.getSystemWindowInsetBottom();
+  if(android.os.Build.VERSION.SDK_INT>=30&&v.isLaidOut()){
+   WindowInsets root=v.getRootWindowInsets();
+   if(root!=null){
+    int system=root.getInsets(WindowInsets.Type.navigationBars()|
+      WindowInsets.Type.captionBar()|WindowInsets.Type.mandatorySystemGestures()).bottom;
+    int[] location=new int[2];
+    v.getLocationInWindow(location);
+    int reserved=Math.max(0,v.getRootView().getHeight()-location[1]-v.getHeight());
+    bottom=Math.max(bottom,Math.max(0,system-reserved));
+   }
+  }
+  if(navigationBottom!=bottom){
+   navigationBottom=bottom;
+   resize(v.getWidth());
+  }
+ }
  void resize(int width){
   int margin=dp(5)+Appearance.inset(width,keyboardWidth,dp(300));
-  box.setPadding(margin,dp(3),margin,dp(9));
+  box.setPadding(margin,dp(3),margin,Appearance.bottomPadding(dp(9),navigationBottom));
  }
  public void onConfigurationChanged(android.content.res.Configuration config){
   super.onConfigurationChanged(config);
@@ -314,16 +356,24 @@ public class Keyboard extends InputMethodService {
  }
  void slide(TextView bar){
   if(!enabled("slide"))return;
+  final int step=Math.max(1,dp(prefs().getInt("step",14)));
+  final int slop=ViewConfiguration.get(this).getScaledTouchSlop();
   bar.setOnTouchListener(new View.OnTouchListener(){
-   float origin;
-   boolean moved;
+   float origin,initialY;
+   boolean moved,aborted;
    public boolean onTouch(View view,MotionEvent event){
     float x=event.getRawX();
     switch(event.getActionMasked()){
-     case MotionEvent.ACTION_DOWN:origin=x;moved=false;press(view);break;
+     case MotionEvent.ACTION_DOWN:
+      origin=x;initialY=event.getRawY();moved=false;aborted=false;press(view);break;
      case MotionEvent.ACTION_MOVE:
-      int step=dp(prefs().getInt("step",14));
-      int delta=(int)((x-origin)/step);
+      if(aborted)break;
+      float dy=event.getRawY()-initialY;
+      if(!moved&&Math.abs(dy)>slop&&Math.abs(dy)>Math.abs(x-origin)
+         &&(event.getY() < -slop||event.getY()>view.getHeight()+slop)){
+       aborted=true;view.setPressed(false);break;
+      }
+      int delta=Appearance.cursorSteps(x-origin,dy,step,slop,moved);
       if(delta!=0){
        moved=true;lastSpace=0;cancel();
        for(int i=0;i<Math.abs(delta);i++)
@@ -331,7 +381,7 @@ public class Keyboard extends InputMethodService {
        origin+=delta*step;
       }
       break;
-     case MotionEvent.ACTION_UP:view.setPressed(false);if(!moved)view.performClick();break;
+     case MotionEvent.ACTION_UP:view.setPressed(false);if(!moved&&!aborted)view.performClick();break;
      case MotionEvent.ACTION_CANCEL:view.setPressed(false);break;
     }
     return true;
@@ -344,11 +394,20 @@ public class Keyboard extends InputMethodService {
  public boolean onEvaluateFullscreenMode(){return false;}
  public View onCreateInputView(){
   box=new LinearLayout(this){
+   protected void onLayout(boolean changed,int left,int top,int right,int bottom){
+    super.onLayout(changed,left,top,right,bottom);
+    if(changed&&this==box)requestApplyInsets();
+   }
    protected void onSizeChanged(int w,int h,int oldWidth,int oldHeight){
     super.onSizeChanged(w,h,oldWidth,oldHeight);
     if(w!=oldWidth&&this==box)resize(w);
    }
   };
+  navigationBottom=0;
+  box.setOnApplyWindowInsetsListener((view,insets)->{
+   syncNavigation(view,insets);
+   return view.onApplyWindowInsets(insets);
+  });
   box.setOrientation(1);
   box.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
   applyAppearance();
@@ -374,6 +433,7 @@ public class Keyboard extends InputMethodService {
  public void onStartInputView(EditorInfo e,boolean restarting){
   super.onStartInputView(e,restarting);
   pulse=null;
+  requestCleanFooter();
   panel=0;accents="";lastSpace=0;render();
  }
  void clearBar(){
@@ -382,12 +442,23 @@ public class Keyboard extends InputMethodService {
   suggestions=null;
   java.util.Arrays.fill(candidates,null);
  }
+ public void onWindowShown(){
+  super.onWindowShown();
+  requestCleanFooter();
+ }
  public void onFinishInputView(boolean finishing){cancel();clearBar();super.onFinishInputView(finishing);}
  public void onFinishInput(){cancel();clearBar();super.onFinishInput();}
  public void onDestroy(){cancel();clearBar();timer.removeCallbacksAndMessages(null);history.clear();super.onDestroy();}
  LinearLayout row(){
   LinearLayout r=new LinearLayout(this);
   box.addView(r,-1,dp(rowHeight));
+  if(systemRequiresSwitcher&&box.getChildCount()==1){
+   TextView switcher=key(r,"Trocar",1.65f,false,()->{
+    cancel();
+    getSystemService(InputMethodManager.class).showInputMethodPicker();
+   });
+   switcher.setContentDescription("Trocar teclado");
+  }
   return r;
  }
  // Feedback starts on contact. Android still arbitrates click, cancellation and long press.
@@ -411,7 +482,8 @@ public class Keyboard extends InputMethodService {
    new int[][]{new int[]{android.R.attr.state_pressed},new int[0]},
    new int[]{selected?colors.activePressed:colors.pressed,fill}));
   if(!selected&&contrast&&action!=null)face.setStroke(dp(1),colors.outline);
-  face.setCornerRadius(dp(bar?(selected?10:28):prefs().getInt("radius",10)));
+  boolean space=view instanceof TextView&&"espaço".contentEquals(((TextView)view).getText());
+  face.setCornerRadius(dp(space?rowHeight/2:bar?(selected?10:28):prefs().getInt("radius",10)));
   int vertical=dp(bar?5:3);
   view.setBackground(new android.graphics.drawable.InsetDrawable(face,dp(2),vertical,dp(2),vertical));
   view.setPadding(dp(3),0,dp(3),0);
@@ -496,7 +568,7 @@ public class Keyboard extends InputMethodService {
   letters(row(),page==1?"1234567890":page==2?"áàâãéêíóôõ":"qwertyuiop");
   letters(row(),page==1?"@#$%&-+()/":page==2?"úüçñèìòù":"asdfghjklç");
   r=row();
-  View up=page==1?key(r,"ABC",1.5f,false,()->{page=0;render();}):
+  View up=page==1?key(r,"áê",1.5f,false,()->{page=2;render();}):
    icon(r,caps?R.drawable.caps:R.drawable.shift,caps?"Maiúsculas fixas":"Maiúsculas",1.5f,shift,
     ()->{shift=!shift;caps=false;render();});
   up.setOnLongClickListener(v->{caps=shift=true;page=0;render();return true;});
@@ -507,14 +579,7 @@ public class Keyboard extends InputMethodService {
    return true;
   });
   r=row();
-  TextView layout=key(r,page==1?"ABC":"?123",1.6f,false,()->{page=page==1?0:1;render();});
-  layout.setContentDescription(layout.getText()+". Segure para trocar de teclado");
-  layout.setOnLongClickListener(v->{
-   cancel();
-   getSystemService(InputMethodManager.class).showInputMethodPicker();
-   return true;
-  });
-  key(r,page==2?"ABC":"áê",1.2f,false,()->{page=page==2?0:2;render();});
+  key(r,page==0?"?123":"ABC",Appearance.EDGE,false,()->{page=page==0?1:0;render();});
   TextView comma=key(r,",",1,false,()->insert(","));
   if(!secret){
    comma.setContentDescription("Vírgula. Segure para abrir o menu de ferramentas");
@@ -522,11 +587,13 @@ public class Keyboard extends InputMethodService {
     cancel();accents="";panel=1;render();return true;
    });
   }
-  slide(key(r,"espaço",4.2f,false,this::space));
+  TextView spacebar=key(r,"espaço",Appearance.SPACE,false,this::space);
+  spacebar.setContentDescription(enabled("slide")?"Espaço. Deslize para mover o cursor":"Espaço");
+  slide(spacebar);
   letters(r,".");
   String action=returnLabel(getCurrentInputEditorInfo());
-  if(action==null)icon(r,R.drawable.enter,"Retorno",2f,false,this::enter);
-  else key(r,action,2f,false,this::enter);
+  if(action==null)icon(r,R.drawable.enter,"Retorno",Appearance.EDGE,false,this::enter);
+  else key(r,action,Appearance.EDGE,false,this::enter);
  }
  boolean multiline(EditorInfo e){
   return e!=null&&(e.inputType&TYPE_MASK_CLASS)==TYPE_CLASS_TEXT&&

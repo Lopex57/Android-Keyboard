@@ -1,4 +1,4 @@
-# Dita 1.16
+# Dita 1.17
 
 Teclado Android 8+ escrito em Java. Abra a pasta Dita no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
 
@@ -53,7 +53,7 @@ No teclado, segure a vírgula e toque em Figurinhas. Toque em Criar, escolha at�
 Referências: https://github.com/WhatsApp/stickers/tree/main/Android e https://developer.android.com/develop/ui/views/touch-and-input/image-keyboard
 
 ## 1.14
-A barra superior exibe o idioma ou as sugestões e o microfone. Segure a vírgula para acessar as ferramentas fora de campos de senha. Segure a tecla inferior esquerda (?123 ou ABC) para trocar de teclado. Toques rápidos mantêm as funções originais.
+A barra superior exibe o idioma ou as sugestões e o microfone. Segure a vírgula para acessar as ferramentas fora de campos de senha. Para trocar de teclado, abra o aplicativo Dita e toque em Trocar teclado. Toques rápidos mantêm as funções originais.
 
 ## 1.15 · Velocidade tátil
 Em Dita → Gestos, ative Vibrar ao tocar. O seletor oferece pulsos de 32, 22, 14, 9 ou 5 ms. O padrão é Rápida (9 ms). Deslize para a direita para encurtar o pulso e toque em Testar vibração para repetir. A escolha é salva neste aparelho.
@@ -64,3 +64,8 @@ No aparelho, compare os extremos, desative e reative a vibração, reabra o tecl
 
 ## 1.16 · Compatibilidade da vibração
 O modo padrão volta a usar a resposta tátil nativa do teclado. A opção Vibrar ao tocar continua respeitando sua escolha. Em Gestos, use Testar vibração. Se o Android não responder, confira a vibração de toque e do teclado no sistema. Ative Personalizar duração para usar os cinco tempos da versão 1.15. O valor anterior é preservado e o primeiro ajuste manual usa 22 ms quando não há escolha salva. O aplicativo não consegue verificar fisicamente o movimento do motor.
+
+## 1.17 · Fileira inferior e navegação
+A barra de espaço ocupa 47% da última linha. Segure a vogal ou use ?123 → áê para abrir os acentos. A tecla ?123 não abre mais o seletor de teclados. O seletor está no app Dita → Trocar teclado.
+
+A área de entrada respeita o espaço ocupado pela navegação. O Dita solicita a ocultação da faixa de controles do teclado em sistemas compatíveis. O Android pode manter a seta e o seletor. Quando exige um seletor do próprio teclado, o Dita exibe Trocar no topo. Confira em retrato e paisagem com navegação por gestos e por botões.
