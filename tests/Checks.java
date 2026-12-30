@@ -2,6 +2,10 @@ package br.dita;
 class Checks {
  public static void main(String[] args)throws Exception{
   Lexicon freq=new Lexicon(new java.io.FileInputStream("app/src/main/res/raw/frequency.gz"));
+  Lexicon expanded=new Lexicon(new java.io.FileInputStream("app/src/main/res/raw/expanded.gz"));
+  assert Typing.suggest("fotossint","",freq,expanded).contains("fotossíntese");
+  assert Typing.suggest("paralelepip","",freq,expanded).contains("paralelepípedo");
+  assert Typing.suggest("tra","",freq,expanded).equals(Typing.suggest("tra","",freq));
   assert Typing.suggest("computad","",freq).contains("computador");
   assert Typing.suggest("tra","",freq).size()==3;
   assert Typing.suggest("nao","",freq).iterator().next().equals("não");
