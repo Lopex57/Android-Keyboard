@@ -29,6 +29,11 @@ class Checks {
   assert Typing.join("!","Oi").equals(" Oi");
   assert Typing.join(" ","Olá").equals("Olá");
   assert Typing.join("a",",").equals(",");
+  assert Appearance.DIGITS.equals("1234567890");
+  assert Appearance.extraNumbers(0,true);
+  assert !Appearance.extraNumbers(0,false);
+  assert !Appearance.extraNumbers(1,true);
+  assert !Appearance.extraNumbers(2,true);
   assert Appearance.row(52,false)==52;
   assert Appearance.row(52,true)==38;
   assert Appearance.row(100,false)==72;

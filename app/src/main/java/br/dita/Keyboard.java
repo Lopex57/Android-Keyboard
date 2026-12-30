@@ -526,7 +526,8 @@ public class Keyboard extends InputMethodService {
     icon(r,R.drawable.mic,"Ditar",1.8f,true,this::listen);
    }
   }
-  letters(row(),page==1?"1234567890":page==2?"áàâãéêíóôõ":"qwertyuiop");
+  if(Appearance.extraNumbers(page,enabled(Appearance.NUMBER_ROW)))letters(row(),Appearance.DIGITS);
+  letters(row(),page==1?Appearance.DIGITS:page==2?"áàâãéêíóôõ":"qwertyuiop");
   letters(row(),page==1?"@#$%&-+()/":page==2?"úüçñèìòù":"asdfghjklç");
   r=row();
   View up=page==1?key(r,"áê",1.5f,false,()->{page=2;render();}):

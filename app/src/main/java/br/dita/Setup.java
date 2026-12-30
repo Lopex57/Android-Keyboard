@@ -125,7 +125,7 @@ public class Setup extends Activity {
   entry(R.drawable.swap,"Trocar teclado","",()->getSystemService(InputMethodManager.class).showInputMethodPicker());
   entry(R.drawable.keys,"Teclados do Android","",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
   entry(R.drawable.privacy,"Privacidade","",()->go("privacy"));
-  TextView version=text("Tylo 2.3  ·  Digite no seu ritmo.",13,muted);
+  TextView version=text("Tylo 2.4  ·  Digite no seu ritmo.",13,muted);
   version.setGravity(Gravity.CENTER);version.setPadding(0,dp(20),0,dp(8));root.addView(version);
  }
  void testField(){
@@ -149,6 +149,7 @@ public class Setup extends Activity {
   box=root;
   button("Restaurar tamanho padrão",false,()->{prefs().edit().remove("height").remove("width").apply();recreate();});
   section("Teclas");
+  toggle(Appearance.NUMBER_ROW,"Linha numérica");
   slider("size","Tamanho das letras",16,26,21);
   slider("radius","Cantos arredondados",0,22,10);
   toggle("contrast","Alto contraste");

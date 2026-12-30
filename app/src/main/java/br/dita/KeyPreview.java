@@ -9,6 +9,7 @@ final class KeyPreview extends View {
  private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
  private final Appearance colors;
  private final Drawable smile,mic,shift,erase,enter;
+ private final String[] digits=new String[Appearance.DIGITS.length()];
  private final String[][] lines={
   {"q","w","e","r","t","y","u","i","o","p"},
   {"a","s","d","f","g","h","j","k","l","ç"},
@@ -16,7 +17,9 @@ final class KeyPreview extends View {
   {"?123",",","espaço",".","enter"}
  };
  KeyPreview(Setup activity){
-  super(activity);owner=activity;colors=activity.colors;
+  super(activity);
+  for(int i=0;i<digits.length;i++)digits[i]=String.valueOf(Appearance.DIGITS.charAt(i));
+  owner=activity;colors=activity.colors;
   smile=icon(R.drawable.smile,colors.text);mic=icon(R.drawable.mic,colors.onAccent);
   shift=icon(R.drawable.shift,colors.text);erase=icon(R.drawable.erase,colors.text);enter=icon(R.drawable.enter,colors.text);
   paint.setTextAlign(Paint.Align.CENTER);
@@ -42,22 +45,27 @@ final class KeyPreview extends View {
   int device=getResources().getDisplayMetrics().widthPixels;
   int inset=Appearance.inset(device,owner.prefs().getInt("width",100),owner.dp(300));
   float width=400f*(1-2f*inset/device);
-  float scale=Math.min(getWidth()/420f,getHeight()/376f);
+  boolean numbers=owner.prefs().getBoolean(Appearance.NUMBER_ROW,true);
+  int rows=numbers?6:5;
+  float scale=Math.min(getWidth()/420f,getHeight()/Math.max(376f,rows*h+16f));
   c.save();c.translate(getWidth()/2f,getHeight()/2f);c.scale(scale,scale);
-  float top=-2.5f*h;
-  for(int i=0;i<5;i++){
+  float top=-rows*h/2f;
+  for(int index=0;index<rows;index++){
+   // Keep the indices used for the toolbar, shift and space independent of the extra row.
+   int i=numbers&&index>0?index-1:index;
+   boolean digitRow=numbers&&index==1;
    float x=-width/2;
-   String[] row=i==0?new String[]{"smile","Português (BR)","mic"}:lines[i-1];
+   String[] row=digitRow?digits:i==0?new String[]{"smile","Português (BR)","mic"}:lines[i-1];
    for(int j=0;j<row.length;j++){
     String key=row[j];
-    float weight=i==0?(j==0?1.5f:j==1?6.7f:1.8f):i==3&&(j==0||j==8)?1.5f:
+    float weight=digitRow?1f:i==0?(j==0?1.5f:j==1?6.7f:1.8f):i==3&&(j==0||j==8)?1.5f:
       i==4?(j==0||j==4?Appearance.EDGE:j==2?Appearance.SPACE:1f):1f;
     float w=weight*width/10,mid=x+w/2,y=top+h/2f;
     boolean space=key.equals("espaço");
-    if(i!=0||j!=1){
+    if(index!=0||j!=1){
      int color=key.equals("mic")?colors.accent:contrast?(colors.light?colors.normal:colors.utility):key.length()>1?colors.utility:colors.normal;
      paint.setColor(color);
-     float r=space||key.equals("smile")?h/2f:i==0?10:radius;
+     float r=space||key.equals("smile")?h/2f:index==0?10:radius;
      c.drawRoundRect(x+2,top+3,x+w-2,top+h-3,r,r,paint);
      if(contrast){
       paint.setColor(colors.outline);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1);
@@ -70,7 +78,7 @@ final class KeyPreview extends View {
      case "erase":drawIcon(c,erase,mid,y);break;
      case "enter":drawIcon(c,enter,mid,y);break;
      case "shift":drawIcon(c,shift,mid,y);break;
-     default:label(c,key,mid,y,key.length()==1?size:15,space||i==0?colors.muted:colors.text);
+     default:label(c,key,mid,y,key.length()==1?size:15,space||index==0?colors.muted:colors.text);
     }
     x+=w;
    }
