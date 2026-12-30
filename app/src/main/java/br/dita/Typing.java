@@ -91,10 +91,31 @@ final class Typing {
   }
   return out;
  }
- static int accentIndex(float x,float y,int keyWidth,int keyHeight,int left,int cell,int height,int count){
-  if(x>=0&&x<keyWidth&&y>=0&&y<keyHeight)return 0;
-  if(y<0||y>=keyHeight+height||x<left||x>=left+cell*count)return -1;
-  return (int)((x-left)/cell);
+ // Layout is in keyboard coordinates. Pointer events stay local to the held key.
+ static final class AccentStrip {
+  final int start,top,cell,height,anchor,left,count,keyHeight,slop;
+  final String choices;
+  AccentStrip(String options,int keyboardWidth,int x,int y,int keyWidth,int keyHeight,
+              int margin,int preferredCell,int preferredHeight,int slop){
+   this.keyHeight=keyHeight;this.slop=slop;
+   count=options.length();
+   cell=Math.min(preferredCell,(keyboardWidth-2*margin)/count);
+   int center=x+keyWidth/2;
+   int last=keyboardWidth-margin-cell*count;
+   // Move entire slots to the left near the right edge. Keep the default above the key.
+   int available=Math.max(0,Math.min(count-1,(center-margin-cell/2)/cell));
+   int shift=Math.max(0,(center-cell/2-last+cell-1)/cell);
+   start=Math.max(margin,Math.min(last,center-cell/2-Math.min(available,shift)*cell));
+   anchor=Math.max(0,Math.min(count-1,(center-start)/cell));
+   left=start-x;
+   height=Math.min(preferredHeight,y);
+   top=y-height;
+   choices=options.substring(1,anchor+1)+options.charAt(0)+options.substring(anchor+1);
+  }
+  int index(float x,float y){
+   if(y < -height || y >= keyHeight+slop || x<left-slop || x>=left+cell*count+slop)return -1;
+   return Math.max(0,Math.min(count-1,(int)((x-left)/cell)));
+  }
  }
  static String accents(String key){
   String choices;

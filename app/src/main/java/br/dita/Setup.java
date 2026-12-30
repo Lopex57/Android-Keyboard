@@ -125,7 +125,7 @@ public class Setup extends Activity {
   entry(R.drawable.swap,"Trocar teclado","",()->getSystemService(InputMethodManager.class).showInputMethodPicker());
   entry(R.drawable.keys,"Teclados do Android","",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
   entry(R.drawable.privacy,"Privacidade","",()->go("privacy"));
-  TextView version=text("Tylo 2.8  ·  Digite no seu ritmo.",13,muted);
+  TextView version=text("Tylo 2.9  ·  Digite no seu ritmo.",13,muted);
   version.setGravity(Gravity.CENTER);version.setPadding(0,dp(20),0,dp(8));root.addView(version);
  }
  void testField(){
@@ -185,7 +185,7 @@ public class Setup extends Activity {
   slider("accent_ms","Tempo de ativação",150,600,300);
   toggle("accent_buzz","Vibrar ao selecionar");
   toggle("dedicated_c","Exibir tecla Ç dedicada");
-  note("Segure C e solte para escrever ç. Nas vogais, deslize até o acento e solte. Arraste para fora para cancelar.");
+  note("Segure C e solte para escrever ç. Os acentos aparecem acima da tecla. Deslize para o lado e solte na opção desejada. Arraste para fora para cancelar.");
   testField();
  }
  void precision(){
