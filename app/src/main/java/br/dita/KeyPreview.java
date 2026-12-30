@@ -30,6 +30,7 @@ final class KeyPreview extends View {
   d.setBounds((int)x-10,(int)y-10,(int)x+10,(int)y+10);d.draw(c);
  }
  void label(Canvas c,String text,float x,float y,float size,int color){
+  paint.setTypeface(text.length()==1?TyloStyle.MEDIUM:TyloStyle.BODY);
   paint.setColor(color);paint.setTextSize(size);
   c.drawText(text,x,y-(paint.ascent()+paint.descent())/2,paint);
  }

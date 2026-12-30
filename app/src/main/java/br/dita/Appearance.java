@@ -1,17 +1,18 @@
 package br.dita;
 
 final class Appearance {
+ static final int ONYX=0xff0b0b0e,FROST=0xffffffff,GLASS=0xfff2f2f7,SLATE=0xff1c1c1e;
  final boolean light;
  final int background, normal, utility, text, muted, accent, onAccent, pressed, activePressed, outline;
  Appearance(String mode,boolean night){
   light="light".equals(mode)||("system".equals(mode)&&!night);
-  background=light?0xffe5e6ea:0xff000000;
-  normal=light?0xffffffff:0xff1b1b1d;
+  background=light?0xffe5e6ea:ONYX;
+  normal=light?FROST:SLATE;
   utility=light?0xffc8cad0:0xff303032;
-  text=light?0xff101014:0xfffafafa;
+  text=light?ONYX:FROST;
   muted=light?0xff393940:0xffc2c2c6;
-  accent=light?0xff151518:0xfffafafa;
-  onAccent=light?0xffffffff:0xff101010;
+  accent=light?ONYX:FROST;
+  onAccent=light?FROST:ONYX;
   pressed=light?0xffa7aab2:0xff59595f;
   activePressed=light?0xff45454a:0xffbdbdbd;
   outline=light?0xff424249:0xffbbbbbb;

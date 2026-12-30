@@ -476,7 +476,8 @@ public class Keyboard extends InputMethodService {
   t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,size);
   if((label.length()>1&&action!=null)||(label.length()==1&&panel==0))
    t.setAutoSizeTextTypeUniformWithConfiguration(10,size,1,android.util.TypedValue.COMPLEX_UNIT_DIP);
-  if(selected)t.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
+  if(selected||(panel==0&&label.length()==1))t.setTypeface(TyloStyle.MEDIUM);
+  else if(utility)TyloStyle.type(t,15);
   mount(row,t,weight,selected,utility,action);
   return t;
  }

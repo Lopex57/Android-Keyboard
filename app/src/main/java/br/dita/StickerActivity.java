@@ -4,7 +4,6 @@ import android.app.*;
 import android.content.*;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
-import android.graphics.Typeface;
 import android.graphics.drawable.*;
 import android.net.Uri;
 import android.os.Bundle;
@@ -41,7 +40,7 @@ public class StickerActivity extends Activity {
   LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(gap);parent.addView(child,p);
  }
  TextView text(String value,int size,int ink){
-  TextView v=new TextView(this);v.setText(value);v.setTextSize(size);v.setTextColor(ink);
+  TextView v=new TextView(this);v.setText(value);v.setTextSize(size);TyloStyle.type(v,size);v.setTextColor(ink);
   v.setIncludeFontPadding(false);return v;
  }
  TextView action(String value,boolean primary,Runnable task){
@@ -101,7 +100,7 @@ public class StickerActivity extends Activity {
   colors=new Appearance(getSharedPreferences("dita",0).getString("theme","dark"),(getResources().getConfiguration().uiMode&48)==32);
   setTheme(colors.light?android.R.style.Theme_Material_Light_NoActionBar:android.R.style.Theme_Material_NoActionBar);
   super.onCreate(state);store=new Stickers(this);
-  canvas=colors.light?0xfff3f3f8:colors.background;muted=colors.light?0xff606068:0xffb2b2ba;
+  canvas=colors.light?Appearance.GLASS:colors.background;muted=colors.light?0xff606068:0xffb2b2ba;
   LinearLayout root=layout(true);root.setBackgroundColor(canvas);
   ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);
   root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
@@ -110,7 +109,7 @@ public class StickerActivity extends Activity {
   box.setPadding(side,dp(18),side,dp(20));
   LinearLayout bar=layout(false);add(box,bar,0);
   bar.addView(icon(R.drawable.back,"Voltar",this::finish),dp(46),dp(46));
-  TextView title=text("Minhas figurinhas",25,colors.text);title.setTypeface(Typeface.create("sans-serif-medium",0));
+  TextView title=text("Minhas figurinhas",25,colors.text);title.setTypeface(TyloStyle.TITLE);
   title.setLetterSpacing(-.03f);title.setPadding(dp(12),0,dp(4),0);bar.addView(title,flex());
   bar.addView(icon(R.drawable.add,"Criar da galeria",this::pick),dp(46),dp(46));
   search=field("Buscar figurinhas","");
@@ -215,7 +214,7 @@ public class StickerActivity extends Activity {
    scroll.setVerticalScrollBarEnabled(false);scroll.setBackground(shape(colors.light?canvas:0xff101012,26));
    body.setFocusableInTouchMode(true);body.setPadding(dp(18),dp(12),dp(18),dp(20));scroll.addView(body);
    LinearLayout bar=layout(false);add(body,bar,0);
-   TextView heading=text(title,21,colors.text);heading.setTypeface(Typeface.create("sans-serif-medium",0));
+   TextView heading=text(title,21,colors.text);heading.setTypeface(TyloStyle.TITLE);
    bar.addView(heading,flex());
    TextView close=action("Cancelar",false,dialog::dismiss);close.setBackground(ripple(0,12));close.setTextColor(muted);
    bar.addView(close);

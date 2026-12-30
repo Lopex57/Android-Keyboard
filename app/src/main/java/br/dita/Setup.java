@@ -3,7 +3,6 @@ package br.dita;
 import android.app.Activity;
 import android.content.*;
 import android.content.res.ColorStateList;
-import android.graphics.Typeface;
 import android.graphics.drawable.*;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -31,7 +30,7 @@ public class Setup extends Activity {
   LinearLayout layout=new LinearLayout(this);layout.setOrientation(LinearLayout.VERTICAL);return layout;
  }
  TextView text(String value,int size,int ink){
-  TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(ink);
+  TextView t=new TextView(this);t.setText(value);t.setTextSize(size);TyloStyle.type(t,size);t.setTextColor(ink);
   t.setIncludeFontPadding(false);return t;
  }
  TextView label(String value,int size,int ink){
@@ -82,14 +81,21 @@ public class Setup extends Activity {
  void heading(String title){
   LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);
   boolean home=screen.equals("home");
-  ImageView mark=icon(home?R.drawable.wave:R.drawable.back,home?colors.onAccent:colors.text);
-  mark.setBackground(ripple(home?colors.accent:colors.normal,16));
-  if(!home){mark.setContentDescription("Voltar");mark.setOnClickListener(v->finish());}
-  bar.addView(mark,dp(46),dp(46));
-  TextView h=text(title,home?34:26,colors.text);
-  h.setTypeface(Typeface.create("sans-serif-medium",0));h.setLetterSpacing(-0.03f);
-  h.setPadding(dp(14),0,0,0);bar.addView(h,new LinearLayout.LayoutParams(0,-2,1));
-  if(home){
+  if(!home){
+   ImageView back=icon(R.drawable.back,colors.text);
+   back.setBackground(ripple(colors.normal,16));
+   back.setContentDescription("Voltar");back.setOnClickListener(v->finish());
+   bar.addView(back,dp(46),dp(46));
+   TextView h=text(title,26,colors.text);
+   h.setPadding(dp(14),0,0,0);bar.addView(h,new LinearLayout.LayoutParams(0,-2,1));
+  }else{
+   ImageView mark=icon(R.drawable.wave,colors.text);
+   mark.setBackground(TyloStyle.tile(colors.light,dp(48)));
+   mark.setElevation(dp(3));bar.addView(mark,dp(48),dp(48));
+   ImageView word=icon(R.drawable.tylo_wordmark,colors.text);
+   word.setContentDescription(title);word.setScaleType(ImageView.ScaleType.FIT_START);
+   word.setPadding(dp(12),dp(2),dp(8),dp(2));
+   bar.addView(word,new LinearLayout.LayoutParams(0,dp(48),1));
    status=text("",13,colors.text);status.setBackground(shape(colors.normal,24));
    status.setPadding(dp(12),dp(8),dp(12),dp(8));bar.addView(status);
   }
@@ -119,7 +125,7 @@ public class Setup extends Activity {
   entry(R.drawable.swap,"Trocar teclado","",()->getSystemService(InputMethodManager.class).showInputMethodPicker());
   entry(R.drawable.keys,"Teclados do Android","",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
   entry(R.drawable.privacy,"Privacidade","",()->go("privacy"));
-  TextView version=text("Tylo 2.2  ·  Digite no seu ritmo.",13,muted);
+  TextView version=text("Tylo 2.3  ·  Digite no seu ritmo.",13,muted);
   version.setGravity(Gravity.CENTER);version.setPadding(0,dp(20),0,dp(8));root.addView(version);
  }
  void testField(){
@@ -387,7 +393,7 @@ public class Setup extends Activity {
   super.onCreate(state);
   screen=getIntent().getStringExtra("screen");
   if(screen==null)screen="home";
-  canvas=colors.light?0xfff3f3f8:colors.background;
+  canvas=colors.light?Appearance.GLASS:colors.background;
   muted=colors.light?0xff606068:0xffb2b2ba;
   ScrollView page=new ScrollView(this);page.setId(115);page.setBackgroundColor(canvas);
   page.setVerticalScrollBarEnabled(false);page.setClipToPadding(false);
