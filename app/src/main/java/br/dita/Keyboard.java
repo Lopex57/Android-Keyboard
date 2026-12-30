@@ -481,10 +481,47 @@ public class Keyboard extends InputMethodService {
   mount(row,t,weight,selected,utility,action);
   return t;
  }
+ // Keep native click, cancellation, long press and accessibility handling.
+ void preciseKey(TextView letter,char raw,String literal){
+  class Tap implements View.OnTouchListener,View.OnClickListener {
+   float dx,dy,cx,cy;
+   boolean finger,ready;
+   public boolean onTouch(View view,MotionEvent e){
+    int w=view.getWidth(),h=view.getHeight();
+    switch(e.getActionMasked()){
+     case MotionEvent.ACTION_DOWN:
+      press(view);ready=false;
+      finger=w>0&&h>0&&e.getToolType(0)==MotionEvent.TOOL_TYPE_FINGER;
+      if(finger){
+       dx=e.getX()/w-.5f;dy=e.getY()/h-.5f;
+       cx=e.getTouchMinor()/w;cy=e.getTouchMajor()/h;
+      }
+      break;
+     case MotionEvent.ACTION_UP:
+      ready=finger&&e.getEventTime()-e.getDownTime()<ViewConfiguration.getLongPressTimeout();
+      if(ready&&enabled("motion")){
+       dx+=Precision.motion(e.getX()/w-.5f-dx);
+       dy+=Precision.motion(e.getY()/h-.5f-dy);
+      }
+      break;
+     case MotionEvent.ACTION_CANCEL:ready=finger=false;break;
+    }
+    return false;
+   }
+   public void onClick(View view){
+    if(!ready||secret||page!=0||panel!=0){insert(literal);return;}
+    ready=false;
+    char chosen=Precision.choose(raw,dx,dy,cx,cy,prefs().getInt("sensitivity",1));
+    insert(String.valueOf(Character.isUpperCase(literal.charAt(0))?Character.toUpperCase(chosen):chosen));
+   }
+  }
+  Tap tap=new Tap();letter.setOnTouchListener(tap);letter.setOnClickListener(tap);
+ }
  void letters(LinearLayout r,String line){
   for(char c:line.toCharArray()){
    String s=String.valueOf(shift&&page!=1?Character.toUpperCase(c):c);
    TextView letter=key(r,s,1,false,()->insert(s));
+   if(page==0&&panel==0&&!secret&&Precision.y(c)>=0&&enabled("precise"))preciseKey(letter,c,s);
    String variants=Typing.accents(s);
    if(enabled("hold")&&!variants.isEmpty())letter.setOnLongClickListener(v->{
     cancel();accents=variants;render();return true;
