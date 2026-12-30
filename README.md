@@ -1,4 +1,4 @@
-# Tylo 2.8
+# Tylo 2.9
 
 Teclado Android 8+ escrito em Java. Abra a pasta do projeto no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
 
@@ -121,3 +121,6 @@ Desligada por padrão. Quando ativa, usa a atualização assíncrona das sugest�
 
 ## 2.8 · Acentos e cedilha
 Segure a letra por 300 ms. Solte C para obter ç ou deslize até uma variante e solte. Saia da faixa e da tecla para cancelar. Shift produz as variantes maiúsculas. Em Toque e gestos → Pressão longa, ajuste o tempo (150–600 ms), a vibração e a tecla Ç dedicada. A segunda fileira usa nove letras por padrão. A página ?123 → áê continua disponível.
+
+## 2.9 · Acentos acima da tecla
+Segure uma letra e deslize horizontalmente pela própria fileira. Solte para inserir a opção destacada. A faixa aparece acima do dedo e se ajusta às bordas. A opção padrão continua sobre a tecla de origem. Deslize para fora da área ou para baixo para cancelar.

@@ -6,8 +6,23 @@ class Checks {
    String key="aeioucn".substring(i,i+1);
    assert Typing.accents(key).equals(variants[i]);
    assert Typing.accents(key.toUpperCase(java.util.Locale.ROOT)).equals(variants[i].toUpperCase(java.util.Locale.ROOT));
-   for(int j=0;j<variants[i].length();j++){
-    assert Typing.accentIndex(25+j*50,74,40,52,0,50,52,variants[i].length())==j;
+   for(int width:new int[]{160,200,210,240,320,411,720,1080})for(int height:new int[]{32,40,52,72}){
+    for(int x=0;x<=width-width/10;x++){
+     Typing.AccentStrip strip=new Typing.AccentStrip(variants[i],width,x,height,width/10,height,4,50,56,8);
+     assert strip.top>=0&&strip.top+strip.height==height;
+     assert strip.start>=4&&strip.start+strip.cell*strip.count<=width-4;
+     assert strip.choices.charAt(strip.anchor)==variants[i].charAt(0);
+     assert strip.index(width/20,height/2)==strip.anchor;
+     for(int j=0;j<strip.count;j++){
+      int mid=strip.left+j*strip.cell+strip.cell/2;
+      assert strip.index(mid,height/2)==j;
+      assert strip.index(mid,-strip.height/2)==j;
+      assert strip.choices.indexOf(variants[i].charAt(j))>=0;
+     }
+     assert strip.index(10,height+10)==-1;
+     assert strip.index(strip.left-12,height/2)==-1;
+     assert strip.index(strip.left+strip.cell*strip.count+12,height/2)==-1;
+    }
    }
   }
   for(int i=0;i<50;i++)assert Precision.choose('l',i*.01f,0,1,1,2,Precision.bit('ç'),false)!='ç';
@@ -23,10 +38,6 @@ class Checks {
   }
   assert Typing.accents("c").equals("ç")&&Typing.accents("C").equals("Ç");
   assert Typing.accents("a").equals("áàâã");
-  assert Typing.accentIndex(19,21,40,52,-9,58,52,1)==0;
-  assert Typing.accentIndex(160,72,40,52,0,50,52,4)==3;
-  assert Typing.accentIndex(202,72,40,52,0,50,52,4)==-1;
-  assert Typing.accentIndex(20,-1,40,52,0,50,52,4)==-1;
   for(String row:Precision.ROWS)for(char c:row.toCharArray())assert Precision.choose(c,0,0,1,1,2)==c;
   assert Precision.choose('a',.49f+Precision.motion(.21f),0,1,1,1)=='s';
   assert Precision.choose('a',.49f,0,1,1,1)=='a';

@@ -574,7 +574,9 @@ public class Keyboard extends InputMethodService {
   final View.OnTouchListener normal;
   final AccentAction action;
   LinearLayout strip;
-  int cell,left,height,selected=-1;
+  Typing.AccentStrip layout;
+  float downX,downY;
+  int selected=-1;
   boolean consumed;
   AccentHold(TextView key,String options,View.OnTouchListener normal,AccentAction action){
    this.key=key;this.options=options;this.normal=normal;this.action=action;
@@ -584,13 +586,10 @@ public class Keyboard extends InputMethodService {
    consumed=true;
    key.cancelLongPress();
    LinearLayout parent=(LinearLayout)key.getParent();
-   int x=parent.getLeft()+key.getLeft(),y=parent.getTop()+key.getBottom();
    int n=options.length();
-   cell=Math.min(dp(n==1?58:50),(box.getWidth()-dp(8))/n);
-   height=Math.min(dp(56),box.getHeight()-y);
-   int width=cell*n;
-   int start=Math.max(dp(4),Math.min(x+(key.getWidth()-cell)/2,box.getWidth()-width-dp(4)));
-   left=start-x;
+   layout=new Typing.AccentStrip(options,box.getWidth(),parent.getLeft()+key.getLeft(),
+     parent.getTop()+key.getTop(),key.getWidth(),key.getHeight(),dp(4),dp(n==1?58:50),dp(56),dp(8));
+   int cell=layout.cell,width=cell*n,height=layout.height;
    strip=new LinearLayout(Keyboard.this);
    strip.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
    GradientDrawable bg=rounded(colors.light?Appearance.FROST:0xff414145,16);
@@ -599,7 +598,7 @@ public class Keyboard extends InputMethodService {
    strip.setPadding(0,0,0,0);
    for(int i=0;i<n;i++){
     TextView item=new TextView(Keyboard.this);
-    item.setGravity(Gravity.CENTER);item.setText(String.valueOf(options.charAt(i)));
+    item.setGravity(Gravity.CENTER);item.setText(String.valueOf(layout.choices.charAt(i)));
     item.setTypeface(TyloStyle.MEDIUM);item.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,23);
     item.setIncludeFontPadding(false);item.setTextColor(colors.text);
     LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(cell-dp(8),-1);
@@ -607,8 +606,8 @@ public class Keyboard extends InputMethodService {
    }
    strip.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
      View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.EXACTLY));
-   strip.layout(start,y,start+width,y+height);
-   box.getOverlay().add(strip);select(0);
+   strip.layout(layout.start,layout.top,layout.start+width,layout.top+height);
+   box.getOverlay().add(strip);select(layout.anchor);
   }
   void select(int index){
    if(selected==index)return;
@@ -629,19 +628,20 @@ public class Keyboard extends InputMethodService {
   public boolean onTouch(View v,MotionEvent e){
    int event=e.getActionMasked();
    if(event==MotionEvent.ACTION_DOWN){
-    dismissHold();consumed=false;currentHold=this;
+    dismissHold();consumed=false;currentHold=this;downX=e.getX();downY=e.getY();
     timer.postDelayed(this,prefs().getInt("accent_ms",300));
    }
    if(consumed){
     if(strip!=null&&(event==MotionEvent.ACTION_MOVE||event==MotionEvent.ACTION_UP))
-     select(Typing.accentIndex(e.getX(),e.getY(),key.getWidth(),key.getHeight(),left,cell,height,options.length()));
+     select(Math.abs(e.getX()-downX)<layout.slop&&Math.abs(e.getY()-downY)<layout.slop
+       ?layout.anchor:layout.index(e.getX(),e.getY()));
     if(event==MotionEvent.ACTION_UP||event==MotionEvent.ACTION_CANCEL){
      int result=selected;
      close();
      MotionEvent cancelEvent=MotionEvent.obtain(e);
      cancelEvent.setAction(MotionEvent.ACTION_CANCEL);
      normal.onTouch(v,cancelEvent);v.onTouchEvent(cancelEvent);cancelEvent.recycle();
-     if(event==MotionEvent.ACTION_UP&&result>=0)action.commit(String.valueOf(options.charAt(result)));
+     if(event==MotionEvent.ACTION_UP&&result>=0)action.commit(String.valueOf(layout.choices.charAt(result)));
     }
     return true;
    }
