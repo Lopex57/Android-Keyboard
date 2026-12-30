@@ -1,6 +1,5 @@
 package br.dita;
 
-import android.graphics.Typeface;
 import android.graphics.drawable.*;
 import android.util.TypedValue;
 import android.view.*;
@@ -45,7 +44,7 @@ final class MediaView {
  TextView text(String title,int size,int color){
   TextView t=new TextView(ime);
   t.setGravity(Gravity.CENTER);t.setText(title);t.setTextColor(color);
-  t.setIncludeFontPadding(false);t.setSingleLine();t.setTextSize(DIP,size);
+  t.setIncludeFontPadding(false);t.setSingleLine();t.setTextSize(DIP,size);if(size<=18)TyloStyle.type(t,size);
   t.setEllipsize(android.text.TextUtils.TruncateAt.END);
   return t;
  }
@@ -83,7 +82,7 @@ final class MediaView {
   boolean active=ime.panel==id;
   int ink=active?colors.text:colors.muted;
   TextView t=action(group,title,13,1,()->{if(!active)ime.openMedia(id);});
-  t.setSelected(active);t.setTextColor(ink);t.setTypeface(Typeface.create("sans-serif-medium",0));
+  t.setSelected(active);t.setTextColor(ink);t.setTypeface(TyloStyle.MEDIUM);
   t.setBackground(press(active?(colors.light?0xffffffff:0xff404044):0,20));
   t.setContentDescription(title);
   t.addOnLayoutChangeListener((v,l,top,r,b,ol,ot,or,ob)->{
@@ -128,7 +127,7 @@ final class MediaView {
    image.setScaleType(ImageView.ScaleType.FIT_CENTER);image.setColorFilter(colors.muted);
    body.addView(image,dp(32),dp(32));
   }
-  TextView heading=text(title,16,colors.text);heading.setTypeface(Typeface.create("sans-serif-medium",0));
+  TextView heading=text(title,16,colors.text);heading.setTypeface(TyloStyle.MEDIUM);
   heading.setAutoSizeTextTypeUniformWithConfiguration(12,16,1,DIP);
   body.addView(heading,-1,dp(26));
   if(height>=dp(103))body.addView(text(subtitle,13,colors.muted),-1,dp(19));
@@ -169,7 +168,7 @@ final class MediaView {
   t.setSelected(active);
   t.setTextColor(active?colors.text:colors.muted);
   if(active){
-   t.setTypeface(Typeface.create("sans-serif-medium",0));
+   t.setTypeface(TyloStyle.MEDIUM);
    GradientDrawable mark=ime.rounded(colors.text,2);
    mark.setBounds(0,0,dp(22),dp(2));
    t.setCompoundDrawables(null,null,null,mark);t.setCompoundDrawablePadding(dp(3));

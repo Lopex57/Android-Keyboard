@@ -1,4 +1,4 @@
-# Tylo 2.2
+# Tylo 2.3
 
 Teclado Android 8+ escrito em Java. Abra a pasta do projeto no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
 
@@ -101,3 +101,7 @@ Use + para criar figurinhas da galeria. Confira o recorte antes de salvar. Toque
 ## 2.2 · Cortar e redimensionar
 
 Em Minhas figurinhas, toque em + ou abra uma figurinha e escolha Cortar e redimensionar. Arraste os cantos, mova a área de corte ou ajuste o zoom com dois dedos. O controle de tamanho ajusta a imagem de 20% a 100% dentro do arquivo de 512 × 512. Restaurar desfaz os ajustes. Em lote, o mesmo recorte proporcional vale para todas as imagens. Ao editar uma figurinha salva, Salvar cópia mantém o original e os pacotes intactos.
+
+## 2.3 · Identidade visual
+
+O símbolo e a assinatura minúscula são vetores próprios baseados na prancha Tylo Keyboard. O ícone adaptativo usa fundo claro em degradê, com camada monocromática para ícones temáticos no Android 13+. O launcher determina a máscara. A interface combina Onyx Black (#0B0B0E), Frost White (#FFFFFF), Glass (#F2F2F7) e Slate (#1C1C1E). A tipografia de interface usa pesos e espaçamentos da família sans-serif do Android como aproximação da amostra Tylo Sans. A geometria da marca independe da fonte instalada.
