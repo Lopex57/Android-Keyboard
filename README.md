@@ -1,4 +1,4 @@
-# Dita 1.14
+# Dita 1.15
 
 Teclado Android 8+ escrito em Java. Abra a pasta Dita no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
 
@@ -54,3 +54,10 @@ Referências: https://github.com/WhatsApp/stickers/tree/main/Android e https://d
 
 ## 1.14
 A barra superior exibe o idioma ou as sugestões e o microfone. Segure a vírgula para acessar as ferramentas fora de campos de senha. Segure a tecla inferior esquerda (?123 ou ABC) para trocar de teclado. Toques rápidos mantêm as funções originais.
+
+## 1.15 · Velocidade tátil
+Em Dita → Gestos, ative Vibrar ao tocar. O seletor oferece pulsos de 32, 22, 14, 9 ou 5 ms. O padrão é Rápida (9 ms). Deslize para a direita para encurtar o pulso e toque em Testar vibração para repetir. A escolha é salva neste aparelho.
+
+O app usa a permissão VIBRATE para solicitar o pulso no início do toque. A duração percebida depende do motor e dos ajustes do Android. O controle não muda a taxa de atualização da tela nem o tempo de inserção das letras.
+
+No aparelho, compare os extremos, desative e reative a vibração, reabra o teclado e confira a seleção. Teste espaço, movimento do cursor e acentos por pressão longa.

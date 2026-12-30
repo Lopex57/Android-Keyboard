@@ -373,6 +373,7 @@ public class Keyboard extends InputMethodService {
  }
  public void onStartInputView(EditorInfo e,boolean restarting){
   super.onStartInputView(e,restarting);
+  pulse=null;
   panel=0;accents="";lastSpace=0;render();
  }
  void clearBar(){
@@ -390,10 +391,10 @@ public class Keyboard extends InputMethodService {
   return r;
  }
  // Feedback starts on contact. Android still arbitrates click, cancellation and long press.
- private boolean vibrateOnPress;
+ private TouchPulse pulse;
  private void press(View view){
   view.setPressed(true);
-  if(vibrateOnPress)view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+  if(pulse!=null)pulse.play(view);
  }
  private final View.OnTouchListener feedback=(view,event)->{
   if(event.getActionMasked()==MotionEvent.ACTION_DOWN)press(view);
@@ -463,7 +464,9 @@ public class Keyboard extends InputMethodService {
  void render(){
   if(box==null)return;
   applyAppearance();
-  vibrateOnPress=enabled("buzz");
+  int speed=TouchSpeed.clamp(prefs().getInt(TouchSpeed.KEY,TouchSpeed.DEFAULT));
+  if(!enabled("buzz"))pulse=null;
+  else if(pulse==null||pulse.level!=speed)pulse=new TouchPulse(this,speed);
   clearBar();
   box.removeAllViews();suggestions=null;
   if(panel!=0&&!secret){toolsPanel();return;}

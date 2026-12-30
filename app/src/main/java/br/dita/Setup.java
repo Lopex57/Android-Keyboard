@@ -129,6 +129,50 @@ public class Setup extends Activity {
   if(id.equals("height"))return text+" · "+Math.round(n*100f/52)+"%";
   return text+" · "+n+(id.equals("width")?"%":"");
  }
+ void touchSettings(){
+  Switch vibration=new Switch(this);
+  vibration.setText("Vibrar ao tocar");vibration.setTextSize(16);vibration.setMinHeight(dp(50));
+  vibration.setChecked(prefs().getBoolean("buzz",true));
+  box.addView(vibration);
+  int current=TouchSpeed.clamp(prefs().getInt(TouchSpeed.KEY,TouchSpeed.DEFAULT));
+  LinearLayout controls=new LinearLayout(this);
+  controls.setOrientation(LinearLayout.VERTICAL);
+  TextView caption=label("Velocidade tátil",16,colors.text);
+  TextView level=new TextView(this);
+  level.setTextSize(15);level.setTextColor(colors.muted);level.setText(TouchSpeed.label(current));
+  controls.addView(level);
+  SeekBar slider=new SeekBar(this);
+  slider.setMax(TouchSpeed.max());slider.setProgress(current);
+  slider.setContentDescription("Velocidade tátil · "+TouchSpeed.label(current));
+  slider.setHapticFeedbackEnabled(false);
+  controls.addView(slider,-1,dp(44));
+  box.addView(controls);
+  TextView test=button("Testar vibração",false,()->{
+   if(vibration.isChecked())new TouchPulse(this,slider.getProgress()).play(level);
+  });
+  TextView hint=label("Deslize para a direita para sentir um pulso mais curto. A letra entra quando você solta a tecla.",14,colors.muted);
+  hint.setPadding(0,dp(10),0,dp(12));
+  slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+   public void onStartTrackingTouch(SeekBar bar){}
+   public void onStopTrackingTouch(SeekBar bar){}
+   public void onProgressChanged(SeekBar bar,int value,boolean user){
+    level.setText(TouchSpeed.label(value));
+    bar.setContentDescription("Velocidade tátil · "+TouchSpeed.label(value));
+    if(user&&vibration.isChecked()){
+     prefs().edit().putInt(TouchSpeed.KEY,value).apply();
+     new TouchPulse(Setup.this,value).play(level);
+    }
+   }
+  });
+  Runnable update=()->{
+   int visibility=vibration.isChecked()?android.view.View.VISIBLE:android.view.View.GONE;
+   for(android.view.View v:new android.view.View[]{caption,controls,test,hint})v.setVisibility(visibility);
+  };
+  vibration.setOnCheckedChangeListener((button,on)->{
+   prefs().edit().putBoolean("buzz",on).apply();update.run();
+  });
+  update.run();
+ }
  void settings(){
   label("Aparência",22,colors.text).setPadding(0,dp(30),0,dp(8));
   themes();
@@ -137,7 +181,7 @@ public class Setup extends Activity {
   slider("size","Tamanho das letras",16,26,21);
   slider("radius","Cantos arredondados",0,22,10);
   label("Gestos",22,colors.text).setPadding(0,dp(22),0,dp(8));
-  toggle("buzz","Vibrar ao tocar");
+  touchSettings();
   toggle("period","Ponto com dois espaços");
   toggle("slide","Mover o cursor pelo espaço");
   slider("step","Distância por caractere",8,28,14);
