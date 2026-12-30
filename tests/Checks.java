@@ -82,6 +82,15 @@ class Checks {
   assert EmojiCatalog.find("cafe").get(0).symbol.equals("☕");
   assert EmojiCatalog.find("foguete").get(0).symbol.equals("🚀");
   assert EmojiCatalog.find("zzzz").isEmpty();
+  assert Appearance.cell(166,40)==41;
+  assert Appearance.cell(130,64)==65;
+  assert Appearance.cell(60,64)==60;
+  for(int h=32;h<=72;h++){
+   int available=5*h-Math.min(46,h)-Math.min(48,h);
+   int cell=Appearance.cell(available,40);
+   assert cell>=40&&cell<=available;
+   assert available-(available/cell)*cell<7;
+  }
   System.out.println("OK");
  }
 }

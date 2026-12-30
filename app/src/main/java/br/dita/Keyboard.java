@@ -190,119 +190,39 @@ public class Keyboard extends InputMethodService {
   GradientDrawable bg=new GradientDrawable();
   bg.setColor(fill);bg.setCornerRadius(dp(radius));return bg;
  }
- void mediaTab(LinearLayout group,int tab,int drawable,String title){
-  boolean current=panel==tab;
-  ImageButton button=icon(group,drawable,title,1,current,()->openMedia(tab));
-  button.setSelected(current);
-  button.setColorFilter(current?colors.text:colors.muted);
-  button.setBackground(rounded(current?colors.utility:0x00000000,20));
-  button.setPadding(0,0,0,0);
- }
- void mediaHeader(){
-  LinearLayout nav=row();
-  nav.setGravity(Gravity.CENTER_VERTICAL);
-  ImageButton search=icon(nav,R.drawable.search,"Pesquisar",1.4f,false,()->{searching=true;render();});
-  search.setBackgroundColor(0);
-  LinearLayout group=new LinearLayout(this);
-  GradientDrawable bg=rounded(colors.normal,24);
-  bg.setStroke(Math.max(1,dp(1)),colors.utility);
-  group.setBackground(bg);group.setPadding(dp(2),dp(2),dp(2),dp(2));
-  nav.addView(group,new LinearLayout.LayoutParams(0,dp(Math.min(42,rowHeight-4)),4.2f));
-  mediaTab(group,1,R.drawable.smile,"Emojis");
-  mediaTab(group,4,R.drawable.sticker,"Figurinhas");
-  TextView manage=key(nav,"Gerenciar",2.3f,false,()->manageStickers(false));
-  manage.setContentDescription("Gerenciar figurinhas");
- }
- void emojiGrid(){
-  java.util.List<EmojiCatalog.Item> items=EmojiCatalog.find(stickerQuery);
-  GridView grid=new GridView(this);
-  grid.setNumColumns(GridView.AUTO_FIT);
-  grid.setColumnWidth(dp(43));grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
-  grid.setAdapter(new BaseAdapter(){
-   public int getCount(){return items.size();}
-   public EmojiCatalog.Item getItem(int i){return items.get(i);}
-   public long getItemId(int i){return i;}
-   public View getView(int i,View recycled,ViewGroup parent){
-    TextView t=recycled==null?new TextView(Keyboard.this):(TextView)recycled;
-    t.setLayoutParams(new AbsListView.LayoutParams(-1,dp(Math.max(40,rowHeight))));
-    t.setGravity(Gravity.CENTER);t.setIncludeFontPadding(false);
-    t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,26);
-    t.setText(getItem(i).symbol);t.setContentDescription(getItem(i).description);
-    return t;
-   }
-  });
-  grid.setOnItemClickListener((parent,v,index,id)->{
-   if(panel!=1||secret)return;
-   if(pulse!=null)pulse.play(v);
-   insert(items.get(index).symbol);
-  });
-  if(items.isEmpty()){
-   TextView empty=new TextView(this);empty.setText("Nenhum emoji encontrado");
-   empty.setGravity(Gravity.CENTER);empty.setTextColor(colors.muted);
-   box.addView(empty,-1,3*dp(rowHeight));
-  }else box.addView(grid,-1,3*dp(rowHeight));
-  LinearLayout footer=row();
-  key(footer,"ABC",1.4f,false,this::closeMedia);
-  if(stickerQuery.isEmpty())key(footer,"Emojis",5,false,null);
-  else key(footer,"Limpar · "+stickerQuery,5,false,()->openMedia(1));
-  icon(footer,R.drawable.erase,"Apagar",1.4f,false,this::erase);
- }
  void mediaPanel(){
   if(searching){
    LinearLayout r=row();
-   key(r,stickerQuery.isEmpty()?(panel==1?"Buscar emojis":"Buscar figurinhas"):stickerQuery,5,false,null);
-   key(r,"Limpar",2,false,()->{stickerQuery="";render();});
-   key(r,"Ver",2,true,()->{searching=false;render();});
+   String original=stickerQuery;
+   TextView field=key(r,"",6,false,null);
+   field.setBackground(rounded(colors.normal,22));
+   field.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,15);
+   field.setHint(panel==1?"Buscar emojis":"Buscar figurinhas");
+   field.setHintTextColor(colors.muted);field.setTextColor(colors.text);
+   field.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);field.setPadding(dp(12),0,dp(6),0);
+   field.setEllipsize(android.text.TextUtils.TruncateAt.START);
+   field.setText(stickerQuery);
+   key(r,"Limpar",2,false,()->{stickerQuery="";field.setText("");});
+   key(r,"Buscar",2,true,()->{searching=false;stickerQuery=stickerQuery.trim();render();});
    for(String line:new String[]{"qwertyuiop","asdfghjklç","zxcvbnm"}){
     LinearLayout lineRow=row();
     for(char c:line.toCharArray())key(lineRow,String.valueOf(c),1,false,()->{
-     if(stickerQuery.length()<48)stickerQuery+=c;render();
+     if(stickerQuery.length()<48){stickerQuery+=c;field.setText(stickerQuery);}
     });
    }
    r=row();
-   key(r,"Cancelar",2,false,()->{searching=false;stickerQuery="";render();});
-   key(r,"espaço",4,false,()->{if(stickerQuery.length()<48)stickerQuery+=" ";render();});
+   key(r,"Cancelar",2,false,()->{searching=false;stickerQuery=original;render();});
+   key(r,"espaço",4,false,()->{
+    if(stickerQuery.length()<48){stickerQuery+=" ";field.setText(stickerQuery);}
+   });
    icon(r,R.drawable.erase,"Apagar",2,false,()->{
-    if(!stickerQuery.isEmpty())stickerQuery=stickerQuery.substring(0,stickerQuery.length()-1);render();
+    if(!stickerQuery.isEmpty()){
+     stickerQuery=stickerQuery.substring(0,stickerQuery.length()-1);field.setText(stickerQuery);
+    }
    });
    return;
   }
-  mediaHeader();
-  if(panel==1){emojiGrid();return;}
-  if(stickers==null)stickers=new Stickers(this);
-  LinearLayout actions=row();
-  key(actions,"ABC",1,false,this::closeMedia);
-  key(actions,stickerQuery.isEmpty()?"Todas":"Limpar",1.35f,stickerFilter==0,()->openMedia(4));
-  key(actions,"Recentes",1.8f,stickerFilter==2,()->{stickerFilter=2;render();});
-  key(actions,"★",1,stickerFilter==1,()->{stickerFilter=1;render();}).setContentDescription("Favoritas");
-  key(actions,"＋ Criar",1.6f,false,()->manageStickers(true));
-  java.util.List<String> ids=stickers.filter(stickerFilter,stickerQuery);
-  if(ids.isEmpty()){
-   key(row(),"Nenhuma figurinha aqui",1,false,null);
-   key(row(),"Criar da galeria",1,false,()->manageStickers(true));
-   key(row(),"Segure uma figurinha para favoritar",1,false,null);
-   return;
-  }
-  GridView grid=new GridView(this);
-  grid.setNumColumns(GridView.AUTO_FIT);grid.setColumnWidth(dp(68));grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
-  grid.setAdapter(new BaseAdapter(){
-   public int getCount(){return ids.size();}
-   public String getItem(int index){return ids.get(index);}
-   public long getItemId(int index){return index;}
-   public View getView(int index,View recycled,ViewGroup parent){
-    ImageView tile=recycled==null?new ImageView(Keyboard.this):(ImageView)recycled;
-    tile.setLayoutParams(new AbsListView.LayoutParams(-1,dp(74)));
-    tile.setPadding(dp(4),dp(4),dp(4),dp(4));
-    stickers.thumb(tile,getItem(index));return tile;
-   }
-  });
-  grid.setOnItemClickListener((p,v,index,n)->sendSticker(ids.get(index)));
-  grid.setOnItemLongClickListener((p,v,index,n)->{
-   String id=ids.get(index);stickers.toggle(id);
-   message(stickers.star(id)?"Adicionada às favoritas":"Removida das favoritas");
-   if(stickerFilter==1)render();return true;
-  });
-  box.addView(grid,-1,3*dp(rowHeight));
+  new MediaView(this).show();
  }
  void sendSticker(String id){
   EditorInfo info=getCurrentInputEditorInfo();
@@ -499,7 +419,7 @@ public class Keyboard extends InputMethodService {
   return r;
  }
  // Feedback starts on contact. Android still arbitrates click, cancellation and long press.
- private TouchPulse pulse;
+ TouchPulse pulse;
  private void press(View view){
   view.setPressed(true);
   if(pulse!=null)pulse.play(view);

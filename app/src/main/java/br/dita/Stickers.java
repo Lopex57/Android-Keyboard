@@ -51,11 +51,23 @@ final class Stickers {
   List<String> packs=list("packs");packs.remove(id);
   data.edit().putString("packs",String.join(",",packs)).remove("pack."+id).remove("title."+id).apply();
  }
+ private final android.util.LruCache<String,Bitmap> thumbs=new android.util.LruCache<>(48);
  void thumb(ImageView view,String id){
   view.setTag(id);view.setContentDescription(name(id));view.setImageDrawable(null);
+  Bitmap cached=thumbs.get(id);
+  if(cached!=null){view.setImageBitmap(cached);return;}
+  android.graphics.drawable.Drawable placeholder=view.getContext().getDrawable(R.drawable.sticker).mutate();
+  placeholder.setTint(0xff87878c);view.setImageDrawable(placeholder);
   worker.execute(()->{
    Bitmap bitmap=BitmapFactory.decodeFile(new File(dir,id+".png").getPath());
-   view.post(()->{if(id.equals(view.getTag()))view.setImageBitmap(bitmap);});
+   if(bitmap==null){
+    BitmapFactory.Options opts=new BitmapFactory.Options();opts.inSampleSize=4;
+    bitmap=BitmapFactory.decodeFile(new File(dir,id+".webp").getPath(),opts);
+   }
+   if(bitmap==null)return;
+   thumbs.put(id,bitmap);
+   Bitmap ready=bitmap;
+   view.post(()->{if(id.equals(view.getTag()))view.setImageBitmap(ready);});
   });
  }
  static Bitmap read(ContentResolver resolver,Uri uri)throws IOException{
