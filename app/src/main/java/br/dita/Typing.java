@@ -22,6 +22,19 @@ final class Typing {
   int bounded=Math.max(44,Math.min(64,requested));
   return landscape?Math.max(34,Math.min(44,bounded-14)):bounded;
  }
+ static final class Context {
+  final String left;
+  final boolean insideWord;
+  Context(String left,CharSequence right){
+   this.left=left;
+   insideWord=right!=null&&right.length()>0&&Character.isLetterOrDigit(right.charAt(0));
+  }
+  String word(){return insideWord?"":Typing.word(left);}
+ }
+ static Context context(CharSequence text,int start,int end){
+  if(text==null||start!=end||start<0||start>text.length())return null;
+  return new Context(text.subSequence(0,start).toString(),text.subSequence(start,text.length()));
+ }
  static String word(String prefix){
   int i=prefix.length();
   while(i>0&&Character.isLetter(prefix.charAt(i-1)))i--;
@@ -34,8 +47,13 @@ final class Typing {
   "com como casa coisa coisas claro certo certeza contato café conversa conversar chegar chegou cidade dia dias depois desculpa dinheiro domingo dois duas deixar "+
   "está estão estou estávamos esse essa isso então ele ela eles elas eu escola encontro enviar fazer faz falar feliz família falaram foi fora final gente grande gosto já junto legal mais muito muita mundo melhor mesmo meu minha mensagem manhã mercado menos mês "+
   "pode podem posso por porque preciso para pela pelo pessoa pessoas primeiro projeto próximo quando quanto quero que quem qual quarta quinta reunião resposta receber sim sobre semana sábado segunda sexta seu sua sem ser só sempre saúde saber sair são se te teclado também um uma último").split(" ");
+ private static final java.util.regex.Pattern MARKS=java.util.regex.Pattern.compile("\\p{M}");
+ private static final String[] PREFIXES=new String[COMMON.length];
+ static {
+  for(int i=0;i<COMMON.length;i++)PREFIXES[i]=fold(COMMON[i]);
+ }
  static String fold(String s){
-  return java.text.Normalizer.normalize(s.toLowerCase(Locale.ROOT),java.text.Normalizer.Form.NFD).replaceAll("\\p{M}","");
+  return MARKS.matcher(java.text.Normalizer.normalize(s.toLowerCase(Locale.ROOT),java.text.Normalizer.Form.NFD)).replaceAll("");
  }
  static String casing(String w,String s){
   if(w.isEmpty()||!Character.isUpperCase(w.charAt(0)))return s;
@@ -68,8 +86,9 @@ final class Typing {
   String prefix=fold(w),fixed=correct(w,personal);
   if(!fixed.equals(w))out.add(fixed);
   for(String[] source:new String[][]{personal.split("[,\\s]+"),COMMON}){
-   for(String candidate:source){
-    if(!candidate.isEmpty()&&!candidate.equalsIgnoreCase(w)&&fold(candidate).startsWith(prefix))
+   for(int i=0;i<source.length;i++){
+    String candidate=source[i];
+    if(!candidate.isEmpty()&&!candidate.equalsIgnoreCase(w)&&(source==COMMON?PREFIXES[i]:fold(candidate)).startsWith(prefix))
      out.add(casing(w,candidate));
     if(out.size()==3)return out;
    }

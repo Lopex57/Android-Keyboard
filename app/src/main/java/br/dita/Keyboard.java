@@ -17,34 +17,81 @@ public class Keyboard extends InputMethodService {
  android.content.SharedPreferences prefs(){return getSharedPreferences("dita",MODE_PRIVATE);}
  boolean enabled(String name){return prefs().getBoolean(name,true);}
  LinearLayout suggestions;
- String currentWord(){
+ // One snapshot per operation. Never request text from password fields.
+ Typing.Context context(){
   InputConnection ic=getCurrentInputConnection();
-  if(!prose||ic==null||ic.getSelectedText(0)!=null)return "";
-  CharSequence next=ic.getTextAfterCursor(1,0);
-  if(next!=null&&next.length()>0&&Character.isLetterOrDigit(next.charAt(0)))return "";
-  return Typing.word(before(48));
+  if(!prose||secret||ic==null)return null;
+  if(android.os.Build.VERSION.SDK_INT>=31){
+   android.view.inputmethod.SurroundingText snapshot=ic.getSurroundingText(48,1,0);
+   if(snapshot!=null)
+    return Typing.context(snapshot.getText(),snapshot.getSelectionStart(),snapshot.getSelectionEnd());
+  }
+  CharSequence selection=ic.getSelectedText(0);
+  if(selection!=null&&selection.length()>0)return null;
+  String left=before(48);
+  CharSequence right=ic.getTextAfterCursor(1,0);
+  return new Typing.Context(left,right);
  }
  boolean replace(String word,String result){
   InputConnection ic=getCurrentInputConnection();
-  if(ic==null||word.isEmpty()||!currentWord().equals(word))return false;
+  if(ic==null||word.isEmpty())return false;
+  // Recheck the target on an explicit tap, even if the displayed candidate is stale.
+  Typing.Context current=context();
+  if(current==null||!current.word().equals(word))return false;
+  return replaceSuffix(ic,word.length(),result);
+ }
+ boolean replaceSuffix(InputConnection ic,int length,String result){
   ic.beginBatchEdit();
   try{
-   if(!ic.deleteSurroundingText(word.length(),0))return false;
+   if(!ic.deleteSurroundingText(length,0))return false;
    insert(result);return true;
   }finally{ic.endBatchEdit();}
  }
- void refresh(){
-  if(suggestions==null)return;
-  suggestions.removeAllViews();
-  String word=prose&&enabled("suggest")?currentWord():"";
-  for(String s:Typing.suggest(word,prefs().getString("words",""))){
-   key(suggestions,s,1,false,()->replace(word,s+" "));
+ private final TextView[] candidates=new TextView[3];
+ private String displayedWord="";
+ private final Runnable pendingRefresh=this::refresh;
+ void scheduleRefresh(){
+  if(suggestions==null||!prose||secret||!enabled("suggest"))return;
+  timer.removeCallbacks(pendingRefresh);
+  timer.postDelayed(pendingRefresh,32);
+ }
+ void populateBar(){
+  for(int i=0;i<candidates.length;i++){
+   final int index=i;
+   TextView t=key(suggestions,"Sugestão",1,false,()->{
+    if(candidates[index]!=null&&!displayedWord.isEmpty())replace(displayedWord,candidates[index].getText()+" ");
+   });
+   candidates[i]=t;
+   t.setVisibility(View.GONE);
   }
-  if(suggestions.getChildCount()==0)key(suggestions,"Português (BR)",1,false,null);
+  showSuggestions("");
+  scheduleRefresh();
+ }
+ void showSuggestions(String word){
+  displayedWord=word;
+  int count=0;
+  if(!word.isEmpty()){
+   for(String suggestion:Typing.suggest(word,prefs().getString("words",""))){
+    TextView t=candidates[count++];
+    t.setText(suggestion);t.setTextColor(0xfffafafa);t.setEnabled(true);t.setVisibility(View.VISIBLE);
+   }
+  }
+  if(count==0){
+   TextView label=candidates[count++];
+   label.setText("Português (BR)");label.setTextColor(0xffc2c2c6);
+   label.setEnabled(false);label.setVisibility(View.VISIBLE);
+  }
+  while(count<candidates.length)candidates[count++].setVisibility(View.GONE);
+ }
+ void refresh(){
+  if(suggestions==null||!isInputViewShown()||!prose||secret)return;
+  Typing.Context current=context();
+  String word=current==null?"":current.word();
+  if(!word.equals(displayedWord))showSuggestions(word);
  }
  public void onUpdateSelection(int a,int b,int c,int d,int e,int f){
   super.onUpdateSelection(a,b,c,d,e,f);
-  if(isInputViewShown())refresh();
+  if((a!=c||b!=d)&&isInputViewShown())scheduleRefresh();
  }
  long lastSpace;
  String accents="";
@@ -131,22 +178,6 @@ public class Keyboard extends InputMethodService {
  java.util.Map<String,String> shortcuts(){
   return Typing.shortcuts(prefs().getString("shortcuts","/oi=Olá, tudo bem?"));
  }
- boolean expand(){
-  if(!prose)return false;
-  InputConnection ic=getCurrentInputConnection();
-  if(ic==null||ic.getSelectedText(0)!=null)return false;
-  String prefix=before(40);
-  int start=prefix.lastIndexOf('/');
-  if(start<0||start>0&&!Character.isWhitespace(prefix.charAt(start-1)))return false;
-  String trigger=prefix.substring(start);
-  String value=shortcuts().get(trigger);
-  if(value==null)return false;
-  ic.beginBatchEdit();
-  try{
-   if(!ic.deleteSurroundingText(trigger.length(),0))return false;
-   insert(value+" ");return true;
-  }finally{ic.endBatchEdit();}
- }
  boolean prose;
  String before(int count){
   InputConnection ic=getCurrentInputConnection();
@@ -158,16 +189,24 @@ public class Keyboard extends InputMethodService {
   if(ic==null)return;
   cancel();
   long now=android.os.SystemClock.uptimeMillis();
-  if(enabled("period")&&prose&&lastSpace!=0&&Typing.period(before(2),now-lastSpace)&&ic.getSelectedText(0)==null){
-   ic.beginBatchEdit();
-   try{if(ic.deleteSurroundingText(1,0))insert(". ");}
-   finally{ic.endBatchEdit();}
-   return;
+  Typing.Context current=context();
+  if(current!=null){
+   String left=current.left;
+   if(enabled("period")&&lastSpace!=0&&Typing.period(left.substring(Math.max(0,left.length()-2)),now-lastSpace)
+      &&replaceSuffix(ic,1,". "))return;
+   int start=left.lastIndexOf('/');
+   if(start>=0&&(start==0||Character.isWhitespace(left.charAt(start-1)))){
+    String trigger=left.substring(start);
+    String value=shortcuts().get(trigger);
+    if(value!=null&&replaceSuffix(ic,trigger.length(),value+" "))return;
+   }
+   if(enabled("auto")){
+    String word=current.word();
+    String fixed=Typing.correct(word,prefs().getString("words",""));
+    if(!fixed.equals(word)&&replaceSuffix(ic,word.length(),fixed+" ")){lastSpace=now;return;}
+   }
   }
-  if(expand())return;
-  String w=currentWord();
-  String fixed=Typing.correct(w,prefs().getString("words",""));
-  if(!enabled("auto")||fixed.equals(w)||!replace(w,fixed+" "))insert(" ");
+  insert(" ");
   lastSpace=now;
  }
  void slide(TextView bar){
@@ -206,7 +245,6 @@ public class Keyboard extends InputMethodService {
   box.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
   box.setBackgroundColor(0xff000000);
   box.setPadding(dp(5),dp(3),dp(5),dp(9));
-  render();
   return box;
  }
  public void onStartInput(EditorInfo e,boolean restarting){
@@ -224,15 +262,21 @@ public class Keyboard extends InputMethodService {
   accents="";lastSpace=0;
   caps=false;
   shift=!secret&&e.initialSelStart==0&&(e.inputType&TYPE_TEXT_FLAG_CAP_SENTENCES)!=0;
-  render();
+  clearBar();
  }
  public void onStartInputView(EditorInfo e,boolean restarting){
   super.onStartInputView(e,restarting);
   panel=0;accents="";lastSpace=0;render();
  }
- public void onFinishInputView(boolean finishing){cancel();super.onFinishInputView(finishing);}
- public void onFinishInput(){cancel();super.onFinishInput();}
- public void onDestroy(){timer.removeCallbacksAndMessages(null);history.clear();cancel();super.onDestroy();}
+ void clearBar(){
+  timer.removeCallbacks(pendingRefresh);
+  displayedWord="";
+  suggestions=null;
+  java.util.Arrays.fill(candidates,null);
+ }
+ public void onFinishInputView(boolean finishing){cancel();clearBar();super.onFinishInputView(finishing);}
+ public void onFinishInput(){cancel();clearBar();super.onFinishInput();}
+ public void onDestroy(){cancel();clearBar();timer.removeCallbacksAndMessages(null);history.clear();super.onDestroy();}
  LinearLayout row(){
   LinearLayout r=new LinearLayout(this);
   int h=Typing.height(prefs().getInt("height",52),getResources().getConfiguration().orientation==2);
@@ -300,6 +344,7 @@ public class Keyboard extends InputMethodService {
  }
  void render(){
   if(box==null)return;
+  clearBar();
   box.removeAllViews();suggestions=null;
   if(panel!=0&&!secret){toolsPanel();return;}
   LinearLayout r=row();
@@ -324,7 +369,7 @@ public class Keyboard extends InputMethodService {
     icon(r,R.drawable.grid,"Emojis, área de transferência e atalhos",1.25f,false,()->{panel=1;render();});
     suggestions=new LinearLayout(this);
     r.addView(suggestions,new LinearLayout.LayoutParams(0,-1,5.7f));
-    refresh();
+    populateBar();
     icon(r,R.drawable.mic,"Ditar",1.8f,true,this::listen);
    }
   }
@@ -384,6 +429,7 @@ public class Keyboard extends InputMethodService {
   CharSequence sel=ic.getSelectedText(0);
   if(sel!=null&&sel.length()>0)ic.commitText("",1);
   else if(!ic.deleteSurroundingTextInCodePoints(1,0))sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL);
+  scheduleRefresh();
  }
  void insert(String s){
   lastSpace=0;
@@ -392,7 +438,7 @@ public class Keyboard extends InputMethodService {
   InputConnection ic=getCurrentInputConnection();
   if(ic!=null)ic.commitText(s,1);
   if(shift&&!caps||page==2){shift=caps;if(page==2)page=0;render();}
-  else if(suggestions!=null)suggestions.post(this::refresh);
+  else scheduleRefresh();
  }
  boolean continuing,stopping;
  final Runnable resumeVoice=()->{
