@@ -5,3 +5,9 @@ trap 'rm -rf "$out"' EXIT
 java -m jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 -d "$out" app/src/main/java/br/dita/Typing.java app/src/main/java/br/dita/Appearance.java app/src/main/java/br/dita/StickerRules.java app/src/main/java/br/dita/TouchSpeed.java app/src/main/java/br/dita/EmojiCatalog.java tests/Checks.java tests/Icons.java
 java -ea -cp "$out" br.dita.Checks
 java -ea -cp "$out" br.dita.Icons
+src=app/src/main/java/br/dita
+if grep -nE 'showInputMethodPicker|onCustomImeSwitcherButtonRequestedVisible|switchToNextInputMethod|switchToPreviousInputMethod|Trocar teclado|"Trocar"' "$src/Keyboard.java"; then
+ echo "O seletor de teclado deve ficar no app de configurações" >&2
+ exit 1
+fi
+grep -q 'showInputMethodPicker' "$src/Setup.java"
