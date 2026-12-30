@@ -21,8 +21,8 @@ public class Keyboard extends InputMethodService {
  public View onCreateInputView(){
   box=new LinearLayout(this);
   box.setOrientation(1);
-  box.setBackgroundColor(0xff102426);
-  box.setPadding(dp(2),dp(2),dp(2),dp(6));
+  box.setBackgroundColor(0xff000000);
+  box.setPadding(dp(5),dp(3),dp(5),dp(9));
   render();
   return box;
  }
@@ -43,19 +43,42 @@ public class Keyboard extends InputMethodService {
  public void onDestroy(){cancel();super.onDestroy();}
  LinearLayout row(){
   LinearLayout r=new LinearLayout(this);
-  box.addView(r,-1,dp(getResources().getConfiguration().orientation==2?36:49));
+  box.addView(r,-1,dp(getResources().getConfiguration().orientation==2?38:52));
   return r;
  }
  TextView key(LinearLayout r,String s,float weight,boolean highlight,Runnable action){
   TextView t=new TextView(this);
   t.setGravity(17); t.setText(s); t.setSingleLine();
-  t.setTextSize(s.length()>1?14:20);
-  t.setTextColor(highlight?0xff102426:0xfff5fffd);
+  boolean toolbar=r==box.getChildAt(0);
+  boolean space=s.equals("espaço"), enter=s.equals("Enter");
+  int icon=s.equals("Trocar")?R.drawable.globe:s.equals("Ditar")?R.drawable.mic:
+   s.equals("⌫")?R.drawable.erase:s.equals("⇧")?R.drawable.shift:enter?R.drawable.enter:0;
+  int ink=highlight?0xff000000:action==null||space?0xffbdbdbd:0xfffafafa;
+  t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,toolbar||s.length()>1?14:21);
+  t.setTextColor(ink);
+  if(icon!=0){
+   android.graphics.drawable.Drawable image=getDrawable(icon).mutate();
+   image.setTint(ink);
+   if(enter||s.equals("Ditar")){
+    t.setCompoundDrawablesWithIntrinsicBounds(image,null,null,null);
+    t.setCompoundDrawablePadding(dp(4));
+    t.setPadding(dp(8),0,dp(6),0);
+    t.setAutoSizeTextTypeUniformWithConfiguration(10,14,1,android.util.TypedValue.COMPLEX_UNIT_DIP);
+   }else{
+    t.setContentDescription(s.equals("⌫")?"Apagar":s.equals("⇧")?"Maiúsculas":"Trocar teclado");
+    t.setText("");
+    t.setForeground(image); t.setForegroundGravity(Gravity.CENTER);
+   }
+  }
   GradientDrawable bg=new GradientDrawable();
-  bg.setColor(highlight?0xff88ebc5:0xff294346); bg.setCornerRadius(dp(8));
+  boolean pill=space||enter||toolbar;
+  bg.setColor(highlight?0xffffffff:toolbar&&!s.equals("Ditar")?0xff000000:
+    pill||icon!=0||s.length()>1?0xff202020:0xff111111);
+  if(!highlight&&(space||s.equals("Ditar")))bg.setStroke(1,0xff505050);
+  bg.setCornerRadius(dp(pill?30:10));
   t.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x44ffffff),bg,null));
   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,weight);
-  int m=dp(2);lp.setMargins(m,m,m,m);r.addView(t,lp);
+  int m=dp(2);lp.setMargins(m,dp(toolbar?6:3),m,dp(toolbar?6:3));r.addView(t,lp);
   if(action!=null)t.setOnClickListener(v->action.run());
   return t;
  }
@@ -69,9 +92,9 @@ public class Keyboard extends InputMethodService {
   if(box==null)return;
   box.removeAllViews();
   LinearLayout r=row();
-  key(r,"Trocar",2,false,()->{cancel();getSystemService(InputMethodManager.class).showInputMethodPicker();});
-  status=key(r,voice!=null?"Ouvindo…":secret?"Senha":"PT-BR",4,false,null);
-  if(!secret)key(r,voice==null?"🎙 Ditar":"Cancelar",3,true,()->{if(voice==null)listen();else cancel();});
+  key(r,"Trocar",1.4f,false,()->{cancel();getSystemService(InputMethodManager.class).showInputMethodPicker();});
+  status=key(r,voice!=null?"Ouvindo…":secret?"Senha":"Português (BR)",6.2f,false,null);
+  if(!secret)key(r,voice==null?"Ditar":"Cancelar",2.4f,voice!=null,()->{if(voice==null)listen();else cancel();});
   letters(row(),page==1?"1234567890":page==2?"áàâãéêíóôõ":"qwertyuiop");
   letters(row(),page==1?"@#$%&-+()/":page==2?"úüçñèìòù":"asdfghjklç");
   r=row();
@@ -89,9 +112,19 @@ public class Keyboard extends InputMethodService {
   key(r,page==1?"ABC":"?123",1.6f,false,()->{page=page==1?0:1;render();});
   key(r,page==2?"ABC":"áê",1.2f,false,()->{page=page==2?0:2;render();});
   letters(r,",");
-  key(r,"espaço",4,false,()->insert(" "));
+  key(r,"espaço",3.8f,false,()->insert(" "));
   letters(r,".");
-  key(r,"↵",1.5f,true,()->{cancel();if(!sendDefaultEditorAction(true))sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER);});
+  key(r,"Enter",2.4f,true,this::enter);
+ }
+ void enter(){
+  cancel();
+  EditorInfo e=getCurrentInputEditorInfo();
+  if(e!=null&&(e.inputType&TYPE_MASK_CLASS)==TYPE_CLASS_TEXT&&
+     (e.inputType&TYPE_TEXT_FLAG_MULTI_LINE)!=0){
+   insert("\n");
+  }else if(!sendDefaultEditorAction(true)){
+   sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER);
+  }
  }
  void erase(){
   cancel();
