@@ -1,10 +1,10 @@
-# Tylo 2.14
+# Tylo 2.15
 
 Teclado Android 8+ escrito em Java. Abra a pasta do projeto no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
 
 ## Teste manual
 
-Abra Tylo, permita o microfone, habilite o teclado e selecione Tylo. No campo de teste, pressione Enter e confirme que o cursor passa para a linha seguinte. Depois, escreva palavras usando áê para acentos e ?123 para números. Segure a seta para fixar maiúsculas. Toque em Ditar, fale e aguarde a inserção. Confira se Cancelar descarta a fala e se o botão de ditado desaparece em um campo de senha identificado pelo Android.
+Abra Tylo, permita o microfone, habilite o teclado e selecione Tylo. No campo de teste, pressione Enter e confirme que o cursor passa para a linha seguinte. Depois, escreva palavras usando áê para acentos e ?123 para números. Dê dois toques rápidos na seta ou segure para fixar maiúsculas. Toque em Ditar, fale e aguarde a inserção. Confira se Cancelar descarta a fala e se o botão de ditado desaparece em um campo de senha identificado pelo Android.
 
 O aprendizado de palavras é opcional e fica desligado por padrão. O serviço de voz do sistema pode usar a internet. Sem serviço compatível, a digitação manual permanece disponível.
 
@@ -141,3 +141,6 @@ Em Digitação, mantenha Sugestões de palavras e Prever próxima palavra ligado
 No Android 16 e posteriores o Tylo solicita a ocultação da faixa de navegação do teclado ao anexar e exibir a janela. O sistema decide se aceita. Os gestos e a navegação global ficam inalterados. Se o Android delegar o acesso à troca de teclado, PT na faixa superior abre os ajustes do Tylo. A escolha acontece em Sistema → Trocar teclado.
 
 Validação em aparelho: abrir e fechar o teclado, alternar aplicativos, girar a tela e testar emojis, figurinhas e Voltar. Conferir se a seta e o globo desaparecem sem sobreposição à barra de espaço. Testar também com mais de um teclado habilitado.
+
+## 2.15 · Caps Lock
+Toque uma vez no Shift para alternar a caixa da próxima letra. Dois toques rápidos ou uma pressão longa fixam as maiúsculas. A seta com traço indica o bloqueio. Toque de novo para desligar. Um novo campo começa com a capitalização solicitada pelo aplicativo.

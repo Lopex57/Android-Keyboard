@@ -1,6 +1,34 @@
 package br.dita;
 class Checks {
  public static void main(String[] args)throws Exception{
+  for(boolean automatic:new boolean[]{false,true}){
+   ShiftState shift=new ShiftState();
+   shift.start(automatic,false);
+   shift.tap(100,300);
+   assert shift.upper!=automatic&&!shift.locked;
+   shift.tap(250,300);
+   assert shift.upper&&shift.locked;
+   for(int n=0;n<20;n++){shift.afterInput();assert shift.upper&&shift.locked;}
+   shift.start(false,true);
+   assert shift.upper&&shift.locked;
+   shift.tap(350,300);
+   assert !shift.upper&&!shift.locked;
+   shift.tap(380,300);
+   assert shift.upper&&!shift.locked;
+   shift.afterInput();
+   assert !shift.upper;
+   shift.tap(400,300);
+   assert shift.upper&&!shift.locked;
+   shift.tap(701,300);
+   assert !shift.upper&&!shift.locked;
+   shift.interrupt();
+   shift.tap(710,300);
+   assert shift.upper&&!shift.locked;
+   shift.lock();shift.afterInput();
+   assert shift.locked&&shift.upper;
+   shift.start(false,false);
+   assert !shift.locked&&!shift.upper;
+  }
   NextWords next=new NextWords(new java.io.FileInputStream("app/src/main/res/raw/phrases.txt"));
   assert next.lookup(NextWords.prefix(new Typing.Context("Bom ","")))[0].equals("dia");
   assert next.lookup(NextWords.prefix(new Typing.Context("Hoje vou para ","")))[0].equals("casa");

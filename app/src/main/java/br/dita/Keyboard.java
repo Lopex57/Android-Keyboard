@@ -57,7 +57,9 @@ public class Keyboard extends InputMethodService {
   if(box!=null&&isInputViewShown())render();
  }
  TextView status;
- boolean shift,caps,secret;
+ boolean secret;
+ final ShiftState shift=new ShiftState();
+ private View shiftKey;
  android.content.SharedPreferences prefs(){return getSharedPreferences("dita",MODE_PRIVATE);}
  boolean enabled(String name){return prefs().getBoolean(name,true);}
  LinearLayout suggestions;
@@ -163,13 +165,16 @@ public class Keyboard extends InputMethodService {
   showSuggestions("");
   scheduleRefresh();
  }
+ String suggestionCase(String value){
+  return shift.locked?value.toUpperCase(java.util.Locale.ROOT):value;
+ }
  void showSuggestions(String word){
   nextContext="";displayedWord=word;
   int count=0;
   if(!word.isEmpty()){
    for(String suggestion:Typing.suggest(word,prefs().getString("words","")+","+learnedWords,frequency,expanded)){
     TextView t=candidates[count++];
-    t.setText(suggestion);t.setTextColor(colors.text);t.setEnabled(true);t.setVisibility(View.VISIBLE);
+    t.setText(suggestionCase(suggestion));t.setTextColor(colors.text);t.setEnabled(true);t.setVisibility(View.VISIBLE);
    }
   }
   if(count==0){
@@ -192,7 +197,7 @@ public class Keyboard extends InputMethodService {
    nextContext=previous;
    String[] items=nextWords.lookup(previous);
    for(int i=0;i<items.length&&i<candidates.length;i++){
-    TextView t=candidates[i];t.setText(items[i]);t.setEnabled(true);
+    TextView t=candidates[i];t.setText(suggestionCase(items[i]));t.setEnabled(true);
     t.setTextColor(colors.text);t.setVisibility(View.VISIBLE);
    }
   }
@@ -465,8 +470,7 @@ public class Keyboard extends InputMethodService {
     (e.inputType&TYPE_TEXT_FLAG_NO_SUGGESTIONS)==0;
   loadPersonal();
   accents="";lastSpace=0;
-  caps=false;
-  shift=!secret&&e.initialSelStart==0&&(e.inputType&TYPE_TEXT_FLAG_CAP_SENTENCES)!=0;
+  shift.start(!secret&&e.initialSelStart==0&&(e.inputType&TYPE_TEXT_FLAG_CAP_SENTENCES)!=0,restarting);
   clearBar();
  }
  public void onStartInputView(EditorInfo e,boolean restarting){
@@ -489,7 +493,7 @@ public class Keyboard extends InputMethodService {
   ImeBar.hide(box);
   if(box!=null)box.requestApplyInsets();
  }
- public void onFinishInputView(boolean finishing){typed=learnedWords="";dismissHold();pendingTap=null;cancel();clearBar();super.onFinishInputView(finishing);}
+ public void onFinishInputView(boolean finishing){shift.interrupt();typed=learnedWords="";dismissHold();pendingTap=null;cancel();clearBar();super.onFinishInputView(finishing);}
  public void onFinishInput(){typed=learnedWords="";dismissHold();pendingTap=null;cancel();clearBar();super.onFinishInput();}
  public void onDestroy(){closed=true;dismissHold();cancel();clearBar();timer.removeCallbacksAndMessages(null);history.clear();super.onDestroy();}
  LinearLayout row(){
@@ -500,6 +504,7 @@ public class Keyboard extends InputMethodService {
  // Feedback starts on contact. Android still arbitrates click, cancellation and long press.
  TouchPulse pulse;
  private void press(View view){
+  if(view!=shiftKey)shift.interrupt();
   view.setPressed(true);
   if(pulse!=null)pulse.play(view);
  }
@@ -718,7 +723,7 @@ public class Keyboard extends InputMethodService {
  }
  void letters(LinearLayout r,String line){
   for(char c:line.toCharArray()){
-   String s=String.valueOf(shift&&page!=1?Character.toUpperCase(c):c);
+   String s=String.valueOf(shift.upper&&page!=1?Character.toUpperCase(c):c);
    TextView letter=key(r,s,1,false,()->insert(s));
    View.OnTouchListener normal=feedback;
    if(page==0&&panel==0&&!secret&&Precision.y(c)>=0&&enabled("precise"))normal=preciseKey(letter,c,s);
@@ -753,7 +758,7 @@ public class Keyboard extends InputMethodService {
   settingsAccess.setContentDescription("Ajustes do Tylo para escolher o teclado");
  }
  void render(){
-  settingsAccess=null;
+  settingsAccess=null;shiftKey=null;
   buildKeyboard();
   syncSettingsAccess();
  }
@@ -798,10 +803,18 @@ public class Keyboard extends InputMethodService {
   letters(row(),page==1?Appearance.DIGITS:page==2?"áàâãéêíóôõ":"qwertyuiop");
   letters(row(),page==1?"@#$%&-+()/":page==2?"úüçñèìòù":Precision.middle(dedicated));
   r=row();
-  View up=page==1?key(r,"áê",1.5f,false,()->{page=2;render();}):
-   icon(r,caps?R.drawable.caps:R.drawable.shift,caps?"Maiúsculas fixas":"Maiúsculas",1.5f,shift,
-    ()->{shift=!shift;caps=false;render();});
-  up.setOnLongClickListener(v->{caps=shift=true;page=0;render();return true;});
+  if(page==1){
+   key(r,"áê",1.5f,false,()->{page=2;render();})
+     .setOnLongClickListener(v->{shift.lock();page=0;render();return true;});
+  }else{
+   shiftKey=icon(r,shift.locked?R.drawable.caps:R.drawable.shift,
+     shift.locked?"Caps Lock ativado. Toque para desligar":"Maiúsculas. Toque duas vezes para fixar",
+     1.5f,shift.upper,()->{
+      shift.tap(android.os.SystemClock.uptimeMillis(),ViewConfiguration.getDoubleTapTimeout());
+      render();
+     });
+   shiftKey.setOnLongClickListener(v->{shift.lock();page=0;render();return true;});
+  }
   letters(r,page==1?"*=:;!?_":page==2?"'’-!?/@":"zxcvbnm");
   ImageButton del=icon(r,R.drawable.erase,"Apagar",1.5f,false,this::erase);
   del.setOnLongClickListener(v->{
@@ -875,7 +888,9 @@ public class Keyboard extends InputMethodService {
   boolean committed=ic!=null&&ic.commitText(s,1);
   if(committed&&s.length()==1&&Character.isLetter(s.charAt(0))&&typed.length()<32&&vocabularyEnabled())typed+=s;
   else typed="";
-  if(shift&&!caps||page==2){shift=caps;if(page==2)page=0;render();}
+  boolean redraw=shift.upper!=shift.locked||page==2;
+  shift.afterInput();
+  if(redraw){if(page==2)page=0;render();}
   else scheduleRefresh();
  }
  boolean continuing,stopping;
@@ -950,7 +965,7 @@ public class Keyboard extends InputMethodService {
      String text=Typing.join(before(1),result);
      releaseVoice();
      if(!ic.commitText(text,1))continuing=false;
-     lastSpace=0;shift=caps;
+     lastSpace=0;shift.afterInput();
      render();
      if(continuing)timer.postDelayed(resumeVoice,350);
     }
